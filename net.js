@@ -13,8 +13,22 @@ window.RenNet = function (host) {
       .catch(e => { throw e.name === 'AbortError' ? new Error('svarade inte i tid') : e; })
       .finally(() => clearTimeout(tm));
   };
+  // server clock: off is how far Firebase's clock is ahead of this device's, worked out from the fastest of a few round trips
+  let off = 0, synced = false;
+  async function sync(p) {
+    let best = null;
+    for (let i = 0; i < 6; i++) {
+      try {
+        const a = Date.now(); let v = await send('PUT', p, { '.sv': 'timestamp' }, 3000); const b = Date.now();
+        if (typeof v !== 'number') v = await send('GET', p, undefined, 3000);
+        if (typeof v === 'number' && (!best || b - a < best.rtt)) best = { rtt: b - a, off: v - (a + b) / 2 };
+      } catch (e) {}
+    }
+    if (best) { off = best.off; synced = true; }
+    return synced;
+  }
   return {
-    host,
+    host, sync, now: () => Date.now() + off, get synced() { return synced; },
     put: (p, v) => send('PUT', p, v),
     patch: (p, v) => send('PATCH', p, v),
     get: (p, ms) => send('GET', p, undefined, ms),
