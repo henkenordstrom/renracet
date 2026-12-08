@@ -200,14 +200,14 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>
       </div>
-      <p class="note">Sparas i den här webbläsaren. Version 14.</p>
+      <p class="note">Sparas i den här webbläsaren. Version 15.</p>
     </section>
   </div>
 </div>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=14"></script>
+<script src="net.js?v=15"></script>
 <script>
 {
 const KEY = 'renracet-v1';
@@ -436,8 +436,8 @@ const BP = 500; let beatN = 0;
 function beatPulse() {
   if (!race || !race.beatAt) return;
   const x = (net.now() - race.beatAt) / BP, ph = x - Math.floor(x), a = Math.max(0, 1 - ph * 2.5), dn = Math.floor(x + .001) % 4 === 0;
-  ctx.save(); ctx.lineWidth = 6 + 10 * a; ctx.strokeStyle = `rgba(233,180,60,${.15 + .75 * a})`; ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, W - ctx.lineWidth, H - ctx.lineWidth);
-  const r = 16 + 14 * a; ctx.fillStyle = dn ? `rgba(198,47,58,${.5 + .5 * a})` : `rgba(233,180,60,${.45 + .55 * a})`;
+  ctx.save(); ctx.lineWidth = 6 + 10 * a; ctx.strokeStyle = `rgba(60,207,127,${.15 + .75 * a})`; ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, W - ctx.lineWidth, H - ctx.lineWidth);
+  const r = 16 + 14 * a; ctx.fillStyle = dn ? `rgba(60,207,127,${.55 + .45 * a})` : `rgba(42,160,95,${.35 + .65 * a})`;
   ctx.beginPath(); ctx.arc(W / 2, 48, r, 0, 6.3); ctx.fill(); ctx.restore();
 }
 function drum(ac, out, t, kind, v) {
@@ -540,7 +540,7 @@ function bigText(txt, a) {
   ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
 }
-function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '14'); return u.href; }
+function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '15'); return u.href; }
 function mobUi() {
   const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
@@ -593,7 +593,7 @@ setInterval(() => {
 function diag(t, bad) { const d = $('diag'); d.textContent = t; d.style.color = bad ? 'var(--red)' : ''; }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 14 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 15 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) { st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run }; if (race.beatAt) { st.beatAt = race.beatAt; st.beatSnd = S.sound !== false; } }
@@ -612,7 +612,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
-  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = 14;
+  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = 15;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });
@@ -687,7 +687,7 @@ function render() {
   $('ppl-manual').hidden = !!net; $('ppl-mob').hidden = !net; $('sec-ppl').hidden = !net;
   $('mode-tour').setAttribute('aria-pressed', !sg); $('mode-single').setAttribute('aria-pressed', sg);
   $('ctrl-tap').setAttribute('aria-pressed', CTRL() === 'tap'); $('ctrl-beat').setAttribute('aria-pressed', CTRL() === 'beat'); $('ctrl-zone').setAttribute('aria-pressed', CTRL() === 'zone');
-  $('ctrl-note').textContent = CTRL() === 'zone' ? 'En markör åker fram och tillbaka på mobilen. Tryck när den är i den gröna zonen: mitt i prick ger 4 steg, grönt 3 och gult 1. Zonen flyttar sig efter varje tryck, och ett miss ger en kort paus.' : CTRL() === 'beat' ? 'En ring växer i takt på mobilknappen, tryck när den når kanten. Ett tryck mitt på takten ger 3 steg, nästan i takt 2 steg, och fel tryck eller två tryck på samma slag ger inget. Åtta bra tryck i rad ger ett extra steg.' : 'Varje tryck på mobilen är ett steg framåt. Snabbast fingrar vinner.';
+  $('ctrl-note').textContent = CTRL() === 'zone' ? 'En markör åker fram och tillbaka på mobilen. Tryck när den är i den gröna zonen: mitt i prick ger 4 steg, grönt 3 och gult 1. Zonen flyttar sig efter varje tryck, och ett miss ger en kort paus.' : CTRL() === 'beat' ? 'En ring växer i takt på mobilknappen, tryck när den når den gröna ramen, som lyser upp precis på slaget. Ett tryck mitt på takten ger 3 steg, nästan i takt 2 steg, och fel tryck eller två tryck på samma slag ger inget. Åtta bra tryck i rad ger ett extra steg.' : 'Varje tryck på mobilen är ett steg framåt. Snabbast fingrar vinner.';
   $('adelay-w').hidden = $('adelay-n').hidden = CTRL() !== 'beat';
   $('tour-opts').hidden = sg; ['pzb', 'pzb-l', 'pzc', 'pzc-l'].forEach(x => $(x).hidden = sg);
   const ap = activePlayers();

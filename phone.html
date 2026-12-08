@@ -34,7 +34,9 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .tap:disabled{background:#33456f;box-shadow:0 10px 0 #1b2747;color:var(--muted);font-size:26px}
 .tapw{flex:1;position:relative;display:flex;min-height:260px}
 .tapw .tap{width:100%}
-.ring{position:absolute;inset:0;z-index:2;border:6px solid var(--gold);border-radius:32px;pointer-events:none;opacity:0}
+.tgt{position:absolute;inset:0;z-index:2;border:10px solid #1f6b4c;border-radius:32px;pointer-events:none;transition:border-color .05s,box-shadow .05s}
+.tgt.on{border-color:#7cf0a8;box-shadow:0 0 28px #3ccf7f,inset 0 0 40px rgba(124,240,168,.55)}
+.ring{position:absolute;inset:0;z-index:3;border:6px solid var(--gold);border-radius:32px;pointer-events:none;opacity:0}
 .fb{text-align:center;font-weight:800;font-size:26px;min-height:1.3em;margin:0}
 .fb.good{color:#7cf0a8}.fb.ok{color:var(--gold)}.fb.bad{color:#ff9a9f}
 .zbar{position:relative;height:56px;border-radius:16px;background:linear-gradient(90deg,#6d141c,#8f1d27);border:2px solid var(--line);overflow:hidden}
@@ -52,8 +54,8 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 <body>
 <div class="top"><h1>Renracet</h1><div class="me" id="me"></div></div>
 <main id="main"><div class="msg"><b>Ansluter…</b></div></main>
-<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 14 · <span id="dg">ingen kontakt än</span></p>
-<script src="net.js?v=14"></script>
+<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 15 · <span id="dg">ingen kontakt än</span></p>
+<script src="net.js?v=15"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -109,8 +111,8 @@ function view() {
     return;
   }
   if (beatMode()) {
-    set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck i takt när ringen når kanten!' : state.status === 'countdown' ? 'Gör dig redo… tryck i takt med pulsen.' : 'Du är med! Den här gången gäller det att trycka i takt.'}</span></div>
-    <div class="tapw"><div class="ring" id="ring"></div><button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'I TAKT!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button></div>
+    set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck när ringen når den gröna ramen!' : state.status === 'countdown' ? 'Gör dig redo… tryck i takt med pulsen.' : 'Du är med! Den här gången gäller det att trycka i takt.'}</span></div>
+    <div class="tapw"><div class="tgt" id="tgt"></div><div class="ring" id="ring"></div><button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'I TAKT!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button></div>
     <p class="fb" id="fb"></p><p class="count" id="cnt">${running ? count + ' steg' : ''}</p>`, true);
     if (running || (state.status === 'countdown' && state.beatAt)) startBeat();
     return;
@@ -154,7 +156,8 @@ function startBeat() {
   const loop = now => {
     const r = $('ring'), b = $('tap'); if (!r || !b || !state || !/running|countdown/.test(state.status)) return;
     const x = (now - bT0) / P, ph = x - Math.floor(x), n = Math.floor(x);
-    r.style.opacity = String(.25 + .75 * ph); r.style.transform = `scale(${.12 + .88 * ph})`;
+    const win = ph > .82 || ph < .18, tg = $('tgt'); if (tg) tg.classList.toggle('on', win && state.status === 'running');
+    r.style.opacity = ph < .18 ? '0' : String(.25 + .75 * ph); r.style.transform = `scale(${.12 + .88 * ph})`;
     if (!b.classList.contains('down')) b.style.transform = `scale(${1 + .05 * Math.max(0, 1 - ph * 5)})`;
     if (n !== lastTick) { lastTick = n; if (!state.beatSnd) tick(((n % 4) + 4) % 4 === 0); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }
     bAF = requestAnimationFrame(loop);
@@ -225,7 +228,7 @@ function joinView() {
 const stab = v => Array.isArray(v) ? '[' + v.map(stab).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stab(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
 function onState(d) {
   const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
-  if (d && d.v && d.v !== 14) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 15) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   if (d && d.keys) keys = arr(d.keys).map(String);
   state = d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';
