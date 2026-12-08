@@ -1,0 +1,39 @@
+// Small client for the Firebase Realtime Database REST API: no SDK, no keys.
+// The database only needs rules that let anyone read and write under /rooms.
+window.RenNet = function (host) {
+  host = String(host || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!/^[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(host) && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return null;
+  const base = (/^(localhost|127)/.test(host) ? 'http://' : 'https://') + host;
+  const url = p => `${base}/${p}.json`;
+  const send = (m, p, v) => fetch(url(p), { method: m, body: v === undefined ? undefined : JSON.stringify(v) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  return {
+    host,
+    put: (p, v) => send('PUT', p, v),
+    patch: (p, v) => send('PATCH', p, v),
+    get: p => send('GET', p),
+    del: p => send('DELETE', p),
+    // keeps a local copy of a path up to date and calls fn(copy) on every change
+    listen(p, fn, onState) {
+      let data = null, es = null, closed = false;
+      const apply = (path, v, merge) => {
+        const ks = path.split('/').filter(Boolean);
+        if (!ks.length) { data = merge ? Object.assign({}, data || {}, v) : v; return; }
+        if (!data || typeof data !== 'object') data = {};
+        let o = data;
+        for (let i = 0; i < ks.length - 1; i++) { if (!o[ks[i]] || typeof o[ks[i]] !== 'object') o[ks[i]] = {}; o = o[ks[i]]; }
+        const k = ks[ks.length - 1];
+        if (merge) o[k] = Object.assign({}, o[k] || {}, v); else if (v === null) delete o[k]; else o[k] = v;
+      };
+      const open = () => {
+        if (closed) return;
+        es = new EventSource(url(p));
+        es.onopen = () => onState && onState(true);
+        es.addEventListener('put', e => { const m = JSON.parse(e.data); apply(m.path, m.data, false); fn(data); });
+        es.addEventListener('patch', e => { const m = JSON.parse(e.data); apply(m.path, m.data, true); fn(data); });
+        es.onerror = () => { onState && onState(false); if (es.readyState === 2) { es.close(); setTimeout(open, 1500); } };
+      };
+      open();
+      return { close() { closed = true; es && es.close(); } };
+    }
+  };
+};

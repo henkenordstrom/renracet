@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renracet</title>
+<meta name="claude:search" content="Renracet är ett juligt kapplöpningsspel med storbildsläge för tv där varje deltagare får en egen ren. Fem heat körs, heatvinnarna möts i A-finalen om första, andra och tredje pris, och de som kom sist i sina heat kör en tröstfinal. Snöig bana i nattljus med norrsken, granar och renar med röd mule, som ett hästderby i julversion.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* VOICE: a warm office Christmas party, playful but tidy enough to project on a wall.
+   IDEA: a snowy night derby: the race track is a frozen field with lanes, the bracket is a programme sheet.
+   PICTURE: the canvas race itself, large, under a modest title: reindeer galloping under northern lights.
+   COLOUR and TYPE: deep night blue, snow white, Christmas red, gold for prizes; Mountains of Christmas for titles, Nunito for text.
+   LAYOUT: title, race, then the programme of heats and finals with prizes beside it; stacks on phones. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef3f8,#0b1630);--card:light-dark(#ffffff,#13224a);--ink:light-dark(#14213d,#eef3fb);--muted:light-dark(#5a6784,#9fb0d4);
+  --line:light-dark(#d5deea,#26386a);--red:#c62f3a;--red-ink:#fff;--gold:#e9b43c;--pine:#1f6b4c;--night:#0b1630}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px}
+h1{font-family:"Mountains of Christmas",Georgia,serif;font-size:clamp(36px,6vw,54px);line-height:1.05;margin:0;color:var(--red)}
+.sub{margin:4px 0 0;color:var(--muted)}
+h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+.btn{appearance:none;font:inherit;font-weight:800;font-size:15px;min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.go{background:var(--red);border-color:var(--red);color:var(--red-ink);font-size:18px;padding:10px 30px}
+.btn.sm{min-height:36px;font-size:14px;padding:4px 14px}
+.btn.warn{color:var(--red)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.stage{position:relative;margin-top:18px;border-radius:20px;overflow:hidden;background:var(--night);box-shadow:0 18px 40px rgba(5,12,30,.35)}
+.fig{position:relative;min-height:400px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin-top:14px}
+.now b{font-size:22px}
+.now span{color:var(--muted)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(8,16,38,.55);animation:fade .4s ease}
+.ov[hidden]{display:none}
+.res{width:min(100%,520px);background:var(--card);color:var(--ink);border:3px solid var(--gold);border-radius:22px;padding:18px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:pop .5s cubic-bezier(.2,1.3,.4,1)}
+.res .ey{margin:0;color:var(--red);font-weight:800}
+.res .big{margin:2px 0 6px;font-family:"Mountains of Christmas",Georgia,serif;font-size:clamp(32px,6vw,48px);line-height:1.05;overflow-wrap:anywhere}
+.res ol{list-style:none;margin:8px 0 12px;padding:0;text-align:start}
+.res li{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}
+.res li .p{width:2.2ch;text-align:right;font-weight:800;color:var(--muted)}
+.res li .n{flex:1;font-weight:700;overflow-wrap:anywhere}
+.res li .t{font-size:13px;font-weight:800;padding:1px 10px;border-radius:999px;white-space:nowrap}
+.t.a{background:var(--gold);color:#3a2604}.t.c{background:var(--pine);color:#fff}.t.pr{background:var(--red);color:#fff}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:28px}
+@media(min-width:960px){.cols{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
+.heats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.heat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.heat.cur{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
+.heat.fin{border-color:var(--gold)}
+.heat h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.heat h3 small{font-weight:600;color:var(--muted);font-size:13px}
+.heat ol{margin:0;padding:0;list-style:none}
+.heat li{display:flex;gap:8px;align-items:baseline;font-size:15px;padding:2px 0}
+.heat li .p{width:2ch;text-align:right;color:var(--muted);font-weight:800;flex:none}
+.heat li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heat li .t{font-size:11.5px;font-weight:800;padding:0 8px;border-radius:999px;white-space:nowrap}
+.heat .wait{color:var(--muted);font-size:14px;margin:0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px}
+.side{display:flex;flex-direction:column;gap:16px}
+.pz{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px 10px;align-items:center}
+.pz label{font-weight:700;font-size:15px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 12px;width:100%}
+textarea{min-height:220px;resize:vertical;line-height:1.45}
+.note{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.note.flag{color:var(--ink);border:2px dashed var(--red);border-radius:10px;padding:6px 10px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:6px 0 14px}
+.pod{text-align:center;min-width:0}
+.pod .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .st{border-radius:12px 12px 4px 4px;padding-top:6px;font-weight:800;font-size:24px;color:#2a1a05}
+.pod .pr{font-size:12.5px;font-weight:700;padding:0 4px 6px;overflow-wrap:anywhere}
+.p1 .st{height:110px;background:linear-gradient(#ffe9a8,#e9b43c)}.p2 .st{height:84px;background:linear-gradient(#f4f6f8,#aab2bb)}.p3 .st{height:66px;background:linear-gradient(#f3d2b0,#c98447)}
+.dur{display:flex;align-items:center;gap:12px}.dur input{flex:1;padding:0;accent-color:var(--red);border:0;background:none}.dur output{font-weight:800;min-width:4.5em;text-align:right;white-space:nowrap}
+body.tv .band{padding:14px 24px}body.tv .wrap{max-width:none}body.tv .cols,body.tv .sub,body.tv #undo{display:none}
+body.tv h1{font-size:44px}body.tv .stage{margin-top:8px}body.tv .now b{font-size:34px}body.tv .now span{font-size:20px}
+body.tv .res{width:min(100%,780px);font-size:24px;padding:26px 30px}body.tv .res .big{font-size:84px}body.tv .res li .t{font-size:18px}body.tv .res .ey{font-size:26px}
+.qr{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 14px 8px 8px}
+.qr[hidden]{display:none}.qr img{width:110px;height:110px;image-rendering:pixelated;background:#fff;border-radius:8px;display:block}
+.qr span{font-weight:700;font-size:15px;line-height:1.3}.qr b{font-size:22px;letter-spacing:.12em;color:var(--red)}
+body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv .qr b{font-size:32px}
+.now>div:first-child{flex:1 1 260px}
+@media(max-width:600px){.res{padding:14px}.now b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.ov,.res{animation:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <header>
+    <div><h1>Renracet</h1><p class="sub">Julfestens stora renlopp: fem heat, en tröstfinal och en A-final.</p></div>
+    <div class="ctl"><button class="btn sm" id="undo" type="button">Kör om senaste loppet</button><button class="btn sm" id="tv" type="button" aria-pressed="false">Storbildsläge</button></div>
+  </header>
+
+  <div class="stage">
+    <div class="fig" id="fig"><canvas id="cv" role="img" aria-label="Snöig kapplöpningsbana med en ren per deltagare"></canvas></div>
+    <div class="ov" id="ov" hidden><div class="res" id="res" role="dialog" aria-live="polite"></div></div>
+  </div>
+  <div class="now">
+    <div><b id="now-t">Heat 1</b><br><span id="now-s"></span></div>
+    <div class="qr" id="qr" hidden><img id="qr-img" alt="QR-kod: skanna för att styra din ren med mobilen"><span>Skanna och styr<br>din ren med mobilen<br><b id="qr-code"></b></span></div>
+    <div class="ctl"><button class="btn go" id="go" type="button">Starta loppet</button></div>
+  </div>
+
+  <div class="cols">
+    <section aria-labelledby="h-prog">
+      <h2 id="h-prog">Programmet</h2>
+      <div class="heats" id="heats"></div>
+      <h2 style="margin-top:22px">Finaler</h2>
+      <div class="heats" id="finals"></div>
+    </section>
+    <aside class="side">
+      <section class="card" aria-labelledby="h-pod">
+        <h2 id="h-pod">Prispallen</h2>
+        <div class="podium" id="podium"></div>
+        <div class="pz">
+          <label for="pz1">1:a pris</label><input id="pz1" placeholder="Vad vinner ettan?">
+          <label for="pz2">2:a pris</label><input id="pz2" placeholder="Vad vinner tvåan?">
+          <label for="pz3">3:e pris</label><input id="pz3" placeholder="Vad vinner trean?">
+          <label for="pzc">Tröstpris</label><input id="pzc" placeholder="Till tröstfinalens vinnare">
+        </div>
+      </section>
+      <section class="card" aria-labelledby="h-dur">
+        <h2 id="h-dur">Loppets längd</h2>
+        <div class="dur"><input type="range" id="dur" min="5" max="60" step="1" aria-label="Ungefär hur många sekunder ett lopp tar"><output id="dur-o" for="dur"></output></div>
+        <p class="note">Ungefär hur länge renarna springer. Gäller både heat och finaler.</p>
+      </section>
+      <section class="card" aria-labelledby="h-mob">
+        <h2 id="h-mob">Mobilstyrning</h2>
+        <label for="db" class="note" style="display:block;margin:0 0 6px">Adressen till er Firebase-databas</label>
+        <input id="db" placeholder="https://renracet-…firebasedatabase.app" autocomplete="off" spellcheck="false">
+        <p class="note" id="mob-note"></p>
+        <div class="ctl" style="margin-top:10px"><button class="btn" id="db-go" type="button">Koppla upp</button><button class="btn" id="room-new" type="button">Ny rumskod</button></div>
+      </section>
+      <section class="card" aria-labelledby="h-ppl">
+        <h2 id="h-ppl">Deltagare</h2>
+        <label for="names" class="note" style="display:block;margin:0 0 6px">Ett namn per rad. Minst 10, så att varje heat får minst två renar.</label>
+        <textarea id="names" spellcheck="false"></textarea>
+        <p class="note flag" id="ex-note" hidden>Det här är exempelnamn. Byt ut dem mot era egna.</p>
+        <p class="note" id="ppl-note"></p>
+        <div class="ctl" style="margin-top:10px">
+          <button class="btn" id="draw" type="button">Lotta nya heat</button>
+          <button class="btn warn" id="reset" type="button">Börja om</button>
+        </div>
+        <p class="note">Sparas i den här webbläsaren.</p>
+      </section>
+    </aside>
+  </div>
+</div></div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="net.js"></script>
+<script>
+{
+const HEATS = 5, KEY = 'renracet-v1';
+const SAMPLE = ['Anna','Björn','Cecilia','David','Elin','Fredrik','Greta','Hampus','Ida','Johan','Karin','Lars','Maja','Nils','Olivia','Per','Rebecka','Simon','Tove','Viktor'];
+const COLORS = ['#c62f3a','#1f6b4c','#e9b43c','#2f6fb3','#8e3ea8','#e0702a','#17867f','#b0346b','#5b6b2e','#3c4fa0','#a8452a','#2b8a3e'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S;
+function fresh(names) { return { names, sample: false, heats: [], res: {}, prizes: S ? S.prizes : { p1: '', p2: '', p3: '', c: '' } }; }
+function load() {
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.names)) return v; } catch (e) {}
+  return null;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function drawHeats() {
+  const ids = shuffle(S.names.map((_, i) => i));
+  S.heats = Array.from({ length: HEATS }, () => []);
+  ids.forEach((id, k) => S.heats[k % HEATS].push(id));
+  S.res = {};
+}
+
+// the running order: five heats, then the consolation final, then the A final
+const STAGES = ['h0','h1','h2','h3','h4','c','a'];
+const stageName = k => k === 'a' ? 'A-finalen' : k === 'c' ? 'Tröstfinalen' : 'Heat ' + (+k[1] + 1);
+function field(k) {
+  if (k[0] === 'h') return S.heats[+k[1]] || [];
+  const hs = S.heats.map((_, i) => S.res['h' + i]);
+  if (hs.some(r => !r)) return [];
+  return k === 'a' ? hs.map(r => r[0]) : hs.map(r => r[r.length - 1]);
+}
+const current = () => STAGES.find(k => !S.res[k]) || null;
+const nm = id => S.names[id] ?? '?';
+const prize = k => (S.prizes[k] || '').trim();
+
+// ---------- race canvas ----------
+const cv = $('cv'), fig = $('fig'), ctx = cv.getContext('2d');
+let W = 0, H = 0, race = null, flakes = [];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function lanesNow() { if (race) return race.runners.length; const k = current(); return Math.max(2, field(k || 'a').length || 4); }
+function size() {
+  const n = lanesNow(), w = fig.clientWidth;
+  const tv = document.body.classList.contains('tv');
+  const lh = w < 520 ? 38 : 50, h = tv ? Math.max(360, innerHeight - fig.getBoundingClientRect().top - (net ? 230 : 120)) : Math.max(400, 92 + n * lh + 26);
+  fig.style.height = h + 'px';
+  const dpr = devicePixelRatio || 1;
+  W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!flakes.length) flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 1.8, v: .02 + Math.random() * .04 }));
+  paint(0);
+}
+const ro = new ResizeObserver(size); ro.observe(fig); addEventListener('resize', size);
+
+function geo(n) {
+  const tv = document.body.classList.contains('tv'), top = 92, lh = Math.min(tv ? 220 : 70, (H - top - 26) / n), lab = W < 520 ? 82 : tv ? Math.round(W * .15) : 150;
+  return { top, lh, x0: lab + 24, x1: W - (W < 520 ? 26 : 56), lab };
+}
+function bg(n, t) {
+  const g = ctx.createLinearGradient(0, 0, 0, 100);
+  g.addColorStop(0, '#071027'); g.addColorStop(1, '#173064');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // northern lights
+  ctx.save(); ctx.globalAlpha = .35;
+  for (let b = 0; b < 2; b++) {
+    ctx.beginPath(); ctx.moveTo(0, 40 + b * 10);
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, 34 + b * 12 + Math.sin(x / 90 + t * .4 + b) * 12);
+    ctx.lineTo(W, 0); ctx.lineTo(0, 0); ctx.closePath();
+    const a = ctx.createLinearGradient(0, 0, 0, 60); a.addColorStop(0, 'rgba(60,220,160,0)'); a.addColorStop(1, b ? 'rgba(120,120,255,.8)' : 'rgba(60,230,160,.9)');
+    ctx.fillStyle = a; ctx.fill();
+  }
+  ctx.restore();
+  // stars
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 30; i++) ctx.fillRect((i * 137.5) % W, (i * 53) % 60 + 4, 1.4, 1.4);
+  // snowy hills and firs
+  ctx.fillStyle = '#dfe9f5'; ctx.beginPath(); ctx.moveTo(0, 92);
+  for (let x = 0; x <= W; x += 30) ctx.lineTo(x, 80 - Math.sin(x / 140) * 8);
+  ctx.lineTo(W, 92); ctx.fill();
+  for (let x = 12; x < W; x += 46) tree(x, 86, 14 + ((x * 7) % 9));
+  const { top, lh, x0, x1, lab } = geo(n);
+  for (let i = 0; i < n; i++) {
+    const y = top + i * lh;
+    ctx.fillStyle = i % 2 ? '#e8eff8' : '#f6f9fd'; ctx.fillRect(0, y, W, lh);
+    ctx.strokeStyle = '#c3d1e3'; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(x0, y + lh); ctx.lineTo(W, y + lh); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.fillStyle = '#dfe9f5'; ctx.fillRect(0, top + n * lh, W, H - top - n * lh);
+  // start and finish
+  ctx.fillStyle = 'rgba(198,47,58,.7)'; ctx.fillRect(x0 - 2, top, 3, n * lh);
+  const sq = 7;
+  for (let y = top, r = 0; y < top + n * lh; y += sq, r++) for (let c = 0; c < 2; c++) { ctx.fillStyle = (r + c) % 2 ? '#14213d' : '#fff'; ctx.fillRect(x1 + c * sq, y, sq, Math.min(sq, top + n * lh - y)); }
+  ctx.fillStyle = '#c62f3a'; ctx.font = '800 12px Nunito,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('MÅL', x1 + sq, top - 16);
+}
+function tree(x, y, h) {
+  ctx.fillStyle = '#1f5e45';
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x, y - h - k * h * .1 + k * h * .35); ctx.lineTo(x - h * .45, y - k * h * .1 + k * 0); ctx.lineTo(x + h * .45, y - k * h * .1); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x - h * .18, y - h * .6); ctx.lineTo(x + h * .18, y - h * .6); ctx.fill();
+}
+function deer(x, y, s, ph, col, num, lead) {
+  const sw = a => Math.sin(ph + a) * .55;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(20,33,61,.18)'; ctx.beginPath(); ctx.ellipse(0, 1, 20, 3.5, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#5c3a1f'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  [[-12, 0], [-9, 2], [10, 1], [13, 3]].forEach(([hx, o], i) => {
+    const a = sw(o) * (i % 2 ? 1 : -1);
+    ctx.beginPath(); ctx.moveTo(hx, -18); ctx.lineTo(hx + Math.sin(a) * 9, -9); ctx.lineTo(hx + Math.sin(a * 1.4) * 12, 0); ctx.stroke();
+  });
+  ctx.fillStyle = '#8a5a35'; ctx.beginPath(); ctx.ellipse(0, -21, 17, 8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f2e6d4'; ctx.beginPath(); ctx.ellipse(-17, -24, 3.2, 2.4, -.4, 0, 7); ctx.fill();
+  ctx.fillStyle = col; ctx.fillRect(-7, -29, 12, 13);
+  ctx.fillStyle = '#fff'; ctx.font = '800 9px Nunito,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(num, -1, -19.5);
+  ctx.strokeStyle = '#8a5a35'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(12, -24); ctx.lineTo(19, -34); ctx.stroke();
+  ctx.fillStyle = '#8a5a35'; ctx.beginPath(); ctx.ellipse(23, -36, 7, 4.6, .25, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#d9c3a0'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(20, -39); ctx.lineTo(16, -50); ctx.moveTo(18, -45); ctx.lineTo(12, -48); ctx.moveTo(17, -48); ctx.lineTo(20, -54);
+  ctx.moveTo(23, -40); ctx.lineTo(23, -51); ctx.moveTo(23, -46); ctx.lineTo(28, -50); ctx.stroke();
+  ctx.fillStyle = '#14213d'; ctx.beginPath(); ctx.arc(23, -37.5, 1.1, 0, 7); ctx.fill();
+  if (lead) { ctx.fillStyle = 'rgba(255,60,60,.45)'; ctx.beginPath(); ctx.arc(30, -34.5, 5, 0, 7); ctx.fill(); }
+  ctx.fillStyle = lead ? '#ff2b2b' : '#3a2412'; ctx.beginPath(); ctx.arc(30, -34.5, 2.3, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function paint(t) {
+  if (!W) return;
+  const k = current(), ids = race ? race.runners.map(r => r.id) : field(k || 'a');
+  const n = Math.max(2, ids.length || 4);
+  bg(n, t);
+  const { top, lh, x0, x1, lab } = geo(n), s = lh / 52;
+  const lead = race && race.status === 'running' && !race.order.length ? race.runners.reduce((a, b) => b.pos > a.pos ? b : a) : null;
+  ids.forEach((id, i) => {
+    const y = top + i * lh, r = race ? race.runners[i] : null, pos = r ? Math.min(r.pos, 1.04) : 0;
+    ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fillRect(6, y + 6, 4, lh - 12);
+    ctx.fillStyle = '#14213d'; ctx.textAlign = 'left'; ctx.font = `800 ${W < 520 ? 12 : Math.round(Math.max(15, Math.min(34, lh * .3)))}px Nunito,sans-serif`;
+    let label = nm(id); while (label.length > 2 && ctx.measureText(label).width > lab - 14) label = label.slice(0, -2) + '…';
+    ctx.fillText(label, 16, y + lh / 2 + 5);
+    if (r && r.place) { ctx.fillStyle = r.place === 1 ? '#c62f3a' : '#5a6784'; ctx.font = `800 ${Math.round(Math.max(13, Math.min(28, lh * .24)))}px Nunito,sans-serif`; ctx.textAlign = 'right'; ctx.fillText(r.place + ':a', W - 4, y + lh / 2 + 5); }
+    if (connected(id)) { ctx.fillStyle = '#1f9d5c'; ctx.beginPath(); ctx.arc(x0 - 12, y + lh / 2, Math.max(4, lh * .08), 0, 7); ctx.fill(); }
+    deer(x0 + pos * (x1 - x0) - 4 * s, y + lh - 5, s, r ? r.ph : 0, COLORS[i % COLORS.length], i + 1, (lead && r === lead) || (r && r.place === 1));
+  });
+  if (!ids.length) { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText('Lägg till deltagare och lotta heaten', W / 2, top + 50); }
+  if (!reduce) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
+}
+let idle = 0;
+function idleLoop(ts) { if (race) return; flakes.forEach(f => { f.y += f.v / 6; f.x += Math.sin(ts / 2000 + f.r) * .0004; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }); paint(ts / 1000); idle = requestAnimationFrame(idleLoop); }
+
+function run() {
+  const k = current(); if (!k || race) return;
+  const ids = field(k); if (ids.length < 2) return;
+  cancelAnimationFrame(idle);
+  const anyMob = ids.some(connected);
+  race = { k, order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: ids.map(id => ({ id, mob: connected(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 })) };
+  if (net) net.del(`rooms/${S.room}/taps/${k}`).catch(() => {});
+  $('go').disabled = true; $('undo').disabled = true; hideRes(); size(); pushState();
+  requestAnimationFrame(step);
+}
+function step(ts) {
+  if (race.status === 'countdown') {
+    if (!race.cd0) race.cd0 = ts;
+    const left = 3 - (ts - race.cd0) / 1000;
+    flakes.forEach(f => { f.y += f.v / 60; if (f.y > 1) { f.y = 0; f.x = Math.random(); } });
+    paint(0); bigText(left > 0 ? String(Math.ceil(left)) : 'KÖR!');
+    if (left <= 0) { race.status = 'running'; pushState(); }
+    requestAnimationFrame(step); return;
+  }
+  if (!race.t0) race.t0 = race.last = ts;
+  const dt = Math.min(.05, (ts - race.last) / 1000), t = (ts - race.t0) / 1000; race.last = ts;
+  race.runners.forEach(r => {
+    if (r.place) { r.pos += dt * .3 / dur(); r.ph += dt * 6; return; }
+    if (r.mob) {
+      const tp = taps[race.k] && taps[race.k][r.id] || 0, target = Math.min(1.001, (+tp || 0) / need());
+      const d = Math.max(0, (target - r.pos) * Math.min(1, dt * 6));
+      r.pos += d; r.ph += d * dur() * 12 + (d > 0 ? dt * 2 : 0);
+      if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; }
+      return;
+    }
+    const v = r.base * (1 + .28 * Math.sin(t * r.f + r.o) + .1 * Math.sin(t * 3.1 + r.o * 2)) + (r.pos > r.kick ? r.kv : 0);
+    r.pos += v * dt; r.ph += v * dur() * dt * 12;
+    if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; }
+  });
+  flakes.forEach(f => { f.y += f.v * dt; if (f.y > 1) { f.y = 0; f.x = Math.random(); } });
+  if (t > dur() * 2.5 + 3 && race.order.length < race.runners.length) {
+    race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
+  }
+  paint(t); if (t < .8 && race.runners.some(r => r.mob)) bigText('KÖR!', 1 - t / .8);
+  if (race.order.length < race.runners.length) requestAnimationFrame(step);
+  else setTimeout(finish, 700);
+}
+function finish() {
+  const { k, order } = race;
+  S.res[k] = order; save();
+  race = null; shownRes = { k, order };
+  showRes(k, order); render(); idle = requestAnimationFrame(idleLoop);
+}
+
+
+// ---------- phones (Firebase Realtime Database) ----------
+let net = null, netOk = false, here = {}, seen = {}, taps = {}, lastState = '', lastMeta = '', streams = [], shownRes = null;
+const need = () => Math.max(20, Math.round(dur() * 6));
+function connected(id) { return !!(net && seen[id] && Date.now() - seen[id] < 12000); }
+function bigText(txt, a) {
+  ctx.save(); ctx.globalAlpha = a == null ? 1 : Math.max(0, a);
+  ctx.font = `800 ${Math.round(H * .32)}px Nunito,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
+  ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
+}
+function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); return u.href; }
+function mobUi() {
+  const n = S.names.filter((_, i) => connected(i)).length;
+  $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
+    : !net ? 'Adressen ser inte ut som en Firebase-databas. Den slutar på firebasedatabase.app eller firebaseio.com.'
+    : !netOk ? 'Ansluter… Kontrollera adressen och databasens regler om det dröjer.'
+    : `Uppkopplad. Rumskod ${S.room}. ${n} av ${S.names.length} har anslutit med mobilen.`;
+  $('qr').hidden = !net;
+  if (net) {
+    const url = phoneUrl();
+    if ($('qr-img').dataset.u !== url && window.qrcode) { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr-img').src = q.createDataURL(6, 2); $('qr-img').dataset.u = url; }
+    $('qr-code').textContent = S.room;
+  }
+}
+function connect() {
+  streams.forEach(x => x.close()); streams = []; here = {}; seen = {}; taps = {}; lastState = ''; lastMeta = ''; netOk = false;
+  net = S.db ? RenNet(S.db) : null;
+  if (net) {
+    if (!S.room) S.room = Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+    save();
+    streams.push(net.listen(`rooms/${S.room}/here`, d => {
+      d = d || {};
+      for (const k in d) { if (d[k] == null) continue; const j = JSON.stringify(d[k]); if (here[k] !== j) { here[k] = j; seen[k] = Date.now(); } }
+    }, on => { netOk = on; mobUi(); }));
+    streams.push(net.listen(`rooms/${S.room}/taps`, d => { taps = d || {}; }));
+  }
+  mobUi(); render();
+}
+function pushState() {
+  if (!net) return;
+  const meta = JSON.stringify(S.names);
+  if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, { names: S.names }).catch(() => { lastMeta = ''; }); }
+  let st;
+  if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run };
+  else if (shownRes) {
+    const { k, order } = shownRes, tags = {};
+    order.forEach((id, i) => { const t = tagText(k, i, order.length); if (t) tags['p' + id] = t; });
+    st = { stage: k, label: stageName(k), runners: order, status: 'done', order, tags, run: 0 };
+  } else {
+    const k = current();
+    st = k ? { stage: k, label: stageName(k), runners: field(k), status: 'lobby', run: 0 } : { stage: 'end', label: '', runners: [], status: 'finished', run: 0 };
+  }
+  if (st.status !== 'finished') {
+    const i = STAGES.indexOf(st.stage);
+    const nk = st.status === 'done' ? current() : STAGES.slice(i + 1).find(x => !S.res[x] && field(x).length);
+    if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
+  }
+  const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
+  net.put(`rooms/${S.room}/state`, st).catch(() => { lastState = ''; });
+}
+setInterval(() => { if (net) mobUi(); }, 1000);
+
+// ---------- result card ----------
+function tagText(k, i, n) {
+  if (k[0] === 'h') return i === 0 ? 'Till A-finalen' : i === n - 1 ? 'Till tröstfinalen' : '';
+  if (k === 'a' && i < 3) return prize('p' + (i + 1)) || (i + 1) + ':a pris';
+  if (k === 'c' && i === 0) return prize('c') || 'Tröstpris';
+  return '';
+}
+function tagFor(k, i, n) {
+  const t = tagText(k, i, n); if (!t) return '';
+  const c = k === 'a' ? 'pr' : (k === 'c' || i > 0) ? 'c' : 'a';
+  return `<span class="t ${c}">${esc(t)}</span>`;
+}
+function showRes(k, order) {
+  const n = order.length, w = nm(order[0]);
+  const ey = k === 'a' ? 'Vinnare av A-finalen' : k === 'c' ? 'Vinnare av tröstfinalen' : stageName(k) + ' avgjort';
+  const nx = current();
+  $('res').innerHTML = `<p class="ey">${ey}</p><p class="big">${esc(w)}</p>
+    <ol>${order.map((id, i) => `<li><span class="p">${i + 1}</span><span class="n">${esc(nm(id))}</span>${tagFor(k, i, n)}</li>`).join('')}</ol>
+    <button class="btn go" id="res-next" type="button">${nx ? 'Vidare till ' + stageName(nx).toLowerCase() : 'Visa prispallen'}</button>`;
+  $('ov').hidden = false; $('res-next').focus();
+  $('res-next').onclick = () => { hideRes(); if (!nx) document.getElementById('h-pod').scrollIntoView({ behavior: 'smooth' }); };
+}
+function hideRes() { $('ov').hidden = true; if (shownRes) { shownRes = null; pushState(); } }
+
+// ---------- programme ----------
+function card(k) {
+  const res = S.res[k], ids = res || field(k), cur = current() === k;
+  const n = ids.length;
+  const body = !n ? `<p class="wait">${k === 'a' ? 'Vinnarna från varje heat' : 'De som kommer sist i varje heat'}</p>`
+    : `<ol>${ids.map((id, i) => `<li><span class="p">${res ? i + 1 : ''}</span><span class="n">${esc(nm(id))}</span>${res ? tagFor(k, i, n) : ''}</li>`).join('')}</ol>`;
+  return `<div class="heat${cur ? ' cur' : ''}${k === 'a' ? ' fin' : ''}"><h3>${stageName(k)}<small>${res ? 'Klart' : cur ? 'På tur' : n ? n + ' renar' : ''}</small></h3>${body}</div>`;
+}
+function render() {
+  $('heats').innerHTML = STAGES.slice(0, 5).map(card).join('');
+  $('finals').innerHTML = card('c') + card('a');
+  const k = current(), n = k ? field(k).length : 0;
+  $('now-t').textContent = k ? stageName(k) : 'Racet är klart';
+  $('now-s').textContent = !S.heats.length ? 'Fyll i deltagare och lotta heaten.'
+    : !k ? 'God jul! Se prispallen nedan.'
+    : k === 'a' ? 'Heatvinnarna gör upp om första, andra och tredje pris.'
+    : k === 'c' ? 'De som kom sist i sina heat kör om tröstpriset.'
+    : `${n} renar. Vinnaren går till A-finalen, den sista till tröstfinalen.`;
+  if (k && document.body.classList.contains('tv')) $('now-s').textContent += ' Tryck mellanslag för att starta.';
+  $('go').disabled = !k || n < 2 || !!race;
+  $('go').textContent = k === 'a' ? 'Starta A-finalen' : k === 'c' ? 'Starta tröstfinalen' : 'Starta loppet';
+  $('undo').disabled = !STAGES.some(s => S.res[s]) || !!race;
+  const a = S.res.a || [];
+  $('podium').innerHTML = [1, 0, 2].map(i => `<div class="pod p${i + 1}"><div class="nm">${a[i] != null ? esc(nm(a[i])) : '–'}</div><div class="st">${i + 1}<div class="pr">${esc(prize('p' + (i + 1)))}</div></div></div>`).join('')
+    + `<div style="grid-column:1/-1;text-align:center;font-size:14px;color:var(--muted)">Tröstpris: <b style="color:var(--ink)">${S.res.c ? esc(nm(S.res.c[0])) : '–'}</b></div>`;
+  $('ex-note').hidden = !S.sample;
+  const c = S.names.length;
+  $('ppl-note').textContent = c < 10 ? `${c} deltagare. Det behövs minst 10.` : `${c} deltagare, ${c % HEATS ? Math.floor(c / HEATS) + '–' + Math.ceil(c / HEATS) : c / HEATS} renar per heat.`;
+  if (!race) size();
+  pushState();
+}
+
+// ---------- controls ----------
+function readNames() { return $('names').value.split('\n').map(s => s.replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean); }
+let armed = null;
+function confirmBtn(btn, label, fn) {
+  if (armed === btn) { armed = null; btn.textContent = btn.dataset.l; fn(); return; }
+  if (armed) armed.textContent = armed.dataset.l;
+  btn.dataset.l = btn.dataset.l || btn.textContent; btn.textContent = label; armed = btn;
+  setTimeout(() => { if (armed === btn) { armed = null; btn.textContent = btn.dataset.l; } }, 4000);
+}
+$('go').onclick = run;
+$('draw').onclick = () => {
+  const names = readNames();
+  if (names.length < 10) { $('ppl-note').textContent = `Bara ${names.length} namn. Det behövs minst 10.`; return; }
+  const go = () => { S.names = names; S.sample = S.sample && names.join() === SAMPLE.join(); drawHeats(); save(); hideRes(); render(); };
+  if (Object.keys(S.res).length) confirmBtn($('draw'), 'Säker? Resultaten nollas', go); else go();
+};
+$('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { drawHeats(); save(); hideRes(); render(); });
+$('undo').onclick = () => { const done = STAGES.filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); };
+['p1', 'p2', 'p3', 'c'].forEach(k => { const el = $('pz' + (k === 'c' ? 'c' : k[1])); el.value = S ? S.prizes[k] : ''; });
+function bindPrizes() { ['p1', 'p2', 'p3', 'c'].forEach(k => { const el = $('pz' + (k === 'c' ? 'c' : k[1])); el.value = S.prizes[k] || ''; el.oninput = () => { S.prizes[k] = el.value.slice(0, 60); save(); render(); }; }); }
+
+const dur = () => S.dur || 15;
+S = load();
+if (!S) { S = fresh(SAMPLE.slice()); S.sample = true; drawHeats(); save(); }
+$('dur').value = dur(); $('dur-o').textContent = '≈ ' + dur() + ' s';
+$('dur').oninput = () => { S.dur = +$('dur').value; $('dur-o').textContent = '≈ ' + S.dur + ' s'; save(); };
+function setTv(on) {
+  document.body.classList.toggle('tv', on); $('tv').setAttribute('aria-pressed', on); $('tv').textContent = on ? 'Lämna storbild' : 'Storbildsläge';
+  try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  render(); scrollTo(0, 0); setTimeout(size, 300);
+}
+$('tv').onclick = () => setTv(!document.body.classList.contains('tv'));
+document.addEventListener('fullscreenchange', () => setTimeout(size, 100));
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.key !== 'Escape') return;
+  if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('ov').hidden) $('res-next').click(); else if (!$('go').disabled) run(); }
+  else if (e.key === 'Escape' && document.body.classList.contains('tv') && !document.fullscreenElement) setTv(false);
+});
+$('names').value = S.names.join('\n');
+bindPrizes();
+$('db').value = S.db || '';
+$('db-go').onclick = () => { S.db = $('db').value.trim(); save(); connect(); };
+$('room-new').onclick = () => { S.room = ''; connect(); };
+connect();
+render();
+idle = requestAnimationFrame(idleLoop);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1630">
+<title>Renracet – styr din ren</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+:root{--night:#0b1630;--snow:#eef3fb;--muted:#9fb0d4;--red:#c62f3a;--gold:#e9b43c;--pine:#1f6b4c;--card:#13224a;--line:#26386a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#1d3a72,var(--night) 70%);color:var(--snow);font:17px/1.45 Nunito,system-ui,sans-serif;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+h1{font-family:"Mountains of Christmas",Georgia,serif;color:#ff6b74;font-size:38px;line-height:1;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.me{font-weight:800;font-size:15px;color:var(--muted);text-align:right}
+.me button{appearance:none;background:none;border:0;color:var(--gold);font:inherit;text-decoration:underline;padding:4px 0;cursor:pointer}
+main{flex:1;display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.msg{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;text-align:center}
+.msg b{display:block;font-size:22px;line-height:1.2}
+.msg span{color:var(--muted)}
+input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--snow)}
+.names{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow-y:auto}
+.names button{width:100%;min-height:52px;appearance:none;border:2px solid var(--line);background:var(--card);color:var(--snow);font:inherit;font-weight:800;border-radius:14px;padding:8px;cursor:pointer;overflow-wrap:anywhere}
+.names button:active{border-color:var(--gold)}
+.tap{flex:1;min-height:260px;appearance:none;border:0;border-radius:32px;font:inherit;font-weight:800;font-size:42px;color:#fff;touch-action:none;
+  background:radial-gradient(circle at 50% 35%,#e5525c,var(--red) 60%,#8f1d27);box-shadow:0 10px 0 #6d141c,0 20px 40px rgba(0,0,0,.45);transition:transform .05s,box-shadow .05s}
+.tap.down{transform:translateY(8px);box-shadow:0 2px 0 #6d141c,0 8px 20px rgba(0,0,0,.45)}
+.tap:disabled{background:#33456f;box-shadow:0 10px 0 #1b2747;color:var(--muted);font-size:26px}
+.count{text-align:center;font-weight:800;font-size:20px;color:var(--gold);min-height:1.4em}
+.place{font-family:"Mountains of Christmas",Georgia,serif;font-size:64px;line-height:1;color:var(--gold);margin:6px 0}
+.err{color:#ff9a9f}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0482f;margin-right:6px;vertical-align:middle}
+.dot.on{background:#3ccf7f}
+</style>
+</head>
+<body>
+<div class="top"><h1>Renracet</h1><div class="me" id="me"></div></div>
+<main id="main"><div class="msg"><b>Ansluter…</b></div></main>
+<script src="net.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qs = new URLSearchParams(location.search), room = (qs.get('r') || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+const net = RenNet(qs.get('d'));
+const main = $('main');
+if (!net || !room) { main.innerHTML = '<div class="msg"><b class="err">Fel länk</b><span>Skanna QR-koden på tv:n igen.</span></div>'; throw 0; }
+const KEY = 'renracet-me-' + room;
+let names = null, state = null, me = null, live = false, filter = '';
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Number.isInteger(v.id)) me = v; } catch (e) {}
+
+let count = 0, sent = 0, busy = false, runKey = '', lastView = '';
+function tapPath() { return `rooms/${room}/taps/${state.stage}/${me.id}`; }
+setInterval(() => {
+  if (busy || !state || !me || state.status !== 'running' || count === sent) return;
+  busy = true; const c = count;
+  net.put(tapPath(), c).then(() => { sent = c; }).catch(() => {}).finally(() => { busy = false; });
+}, 90);
+function beat() { if (me) net.put(`rooms/${room}/here/${me.id}`, { t: { '.sv': 'timestamp' }, n: Math.random() }).catch(() => {}); }
+setInterval(beat, 4000);
+
+const arr = v => Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : [];
+const inRace = () => state && me && arr(state.runners).map(Number).includes(me.id);
+function view() {
+  $('me').innerHTML = me ? `<span class="dot${live ? ' on' : ''}"></span>${esc(me.name)}<br><button id="chg" type="button">Byt namn</button>` : `<span class="dot${live ? ' on' : ''}"></span>${live ? 'Ansluten' : 'Ansluter…'}`;
+  const chg = $('chg'); if (chg) chg.onclick = () => { me = null; try { localStorage.removeItem(KEY); } catch (e) {} view(); };
+  if (!names) { set('<div class="msg"><b>Väntar på tv:n…</b><span>Spelet har inte startat än.</span></div>'); return; }
+  if (!me) { pickView(); return; }
+  if (!state) { set('<div class="msg"><b>Väntar på första loppet</b></div>'); return; }
+  const lab = esc(state.label || '');
+  if (state.status === 'finished') { set(`<div class="msg"><b>Racet är slut</b><span>God jul och tack för i kväll!</span></div>`); return; }
+  if (!inRace()) {
+    const nxt = arr(state.next).map(Number).includes(me.id);
+    set(`<div class="msg"><b>Nu kör ${lab}</b><span>Du är inte med i det här loppet.${nxt ? ' Du kör i ' + esc(state.nextLabel || 'nästa lopp') + '.' : ' Heja på de andra!'}</span></div>`);
+    return;
+  }
+  if (state.status === 'done') {
+    const order = arr(state.order).map(Number), p = order.indexOf(me.id) + 1;
+    set(`<div class="msg"><span>${lab}</span><p class="place">${p ? p + ':a' : '–'}</p><b>${esc(state.tags && state.tags['p' + me.id] || (p === 1 ? 'Bra sprunget!' : 'Bra kämpat!'))}</b></div>`);
+    return;
+  }
+  const running = state.status === 'running';
+  set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck så snabbt du kan!' : state.status === 'countdown' ? 'Gör dig redo…' : 'Du är med! Vänta på start.'}</span></div>
+    <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'SPRING!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
+    <p class="count" id="cnt">${running ? count + ' tryck' : ''}</p>`, true);
+}
+function set(html, isTap) {
+  const key = isTap ? 'tap:' + state.stage + state.status : html;
+  if (key === lastView) { if (!isTap) return; }
+  lastView = key; main.innerHTML = html;
+  const b = $('tap');
+  if (b) {
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); if (b.disabled) return;
+      count++; b.classList.add('down'); $('cnt').textContent = count + ' tryck';
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('down')));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+}
+function pickView() {
+  const list = names.map((n, i) => ({ n, i })).filter(o => o.n.toLowerCase().includes(filter.toLowerCase()));
+  main.innerHTML = `<div class="msg"><b>Vem är du?</b><span>Välj ditt namn så får du styra din ren.</span></div>
+    <input id="q" placeholder="Sök ditt namn" value="${esc(filter)}" autocomplete="off">
+    <ul class="names">${list.map(o => `<li><button type="button" data-i="${o.i}">${esc(o.n)}</button></li>`).join('')}</ul>`;
+  lastView = '';
+  const q = $('q'); q.oninput = () => { filter = q.value; const p = q.selectionStart; pickView(); const q2 = $('q'); q2.focus(); q2.setSelectionRange(p, p); };
+  main.querySelectorAll('.names button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; me = { id: i, name: names[i] };
+    try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {}
+    beat(); view();
+  });
+}
+net.listen(`rooms/${room}/meta`, d => {
+  names = d && d.names ? arr(d.names).map(String) : null;
+  if (me && names && names[me.id] !== me.name) { const j = names.indexOf(me.name); me = j >= 0 ? { id: j, name: me.name } : null; try { me ? localStorage.setItem(KEY, JSON.stringify(me)) : localStorage.removeItem(KEY); } catch (e) {} }
+  view();
+}, on => { live = on; if (on) beat(); view(); });
+net.listen(`rooms/${room}/state`, d => {
+  state = d && d.stage ? d : null;
+  const k = state ? state.stage + ':' + (state.run || 0) : '';
+  if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; }
+  view();
+});
+}
+</script>
+</body>
+</html>

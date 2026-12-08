@@ -1,0 +1,37 @@
+# Renracet
+
+Julfestens renlopp för storbilds-tv. Fem heat, heatvinnarna möts i A-finalen (1:a, 2:a och 3:e pris) och de som kom sist i sina heat kör en tröstfinal.
+
+Varje deltagare kan styra sin egen ren från mobilen: skanna QR-koden på tv:n, välj ditt namn och tryck så snabbt du kan när loppet startar. Renar som ingen styr springer av sig själva.
+
+- `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n)
+- `phone.html` – mobilsidan som QR-koden leder till
+- `net.js` – liten klient för Firebase Realtime Database (REST, ingen SDK)
+- `vendor/qrcode.js` – [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) av Kazuhiko Arase, MIT-licens
+
+## Så sätter du upp Firebase (en gång, ca 5 minuter)
+
+1. Gå till <https://console.firebase.google.com> och logga in med ett Google-konto.
+2. **Skapa ett projekt**, till exempel `renracet`. Google Analytics behövs inte.
+3. Välj **Build → Realtime Database → Create database**. Välj platsen **Belgium (europe-west1)** och sedan **Start in locked mode**.
+4. Öppna fliken **Rules**, ersätt allt med det här och klicka **Publish**:
+
+   ```json
+   {
+     "rules": {
+       "rooms": { ".read": true, ".write": true }
+     }
+   }
+   ```
+
+5. Kopiera databasens adress högst upp på fliken **Data**, till exempel
+   `https://renracet-1234-default-rtdb.europe-west1.firebasedatabase.app`.
+6. Öppna Renracet, klistra in adressen under **Mobilstyrning** och klicka **Koppla upp**.
+
+Databasen innehåller bara deltagarnas namn och antal tryck. Den som har adressen kan läsa och skriva under `rooms`, så ta gärna bort datan eller stäng reglerna efter festen.
+
+## På festen
+
+1. Fyll i deltagare och priser, ställ in loppets längd och koppla upp mot Firebase.
+2. Klicka **Storbildsläge**. Mellanslag startar loppet och går vidare till nästa.
+3. Alla skannar QR-koden en gång i början av kvällen och väljer sitt namn. Mobilen visar själv när det är dags att springa.
