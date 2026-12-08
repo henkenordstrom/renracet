@@ -61,3 +61,6 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .mans button.wrong{background:#8f1d27;box-shadow:0 6px 0 #5a1017}
 .goal{align-items:center;justify-content:center;background:var(--card);border:2px solid #3ccf7f;border-radius:24px}
 .goal p{margin:0;font-weight:800;font-size:48px;color:#7cf0a8}
+.mq small{display:block;font-size:17px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.mq .cw{display:block;font-size:52px;letter-spacing:.06em;overflow-wrap:anywhere}
+.mans.words button{font-size:24px;padding:6px;overflow-wrap:anywhere;background:radial-gradient(circle at 50% 35%,#3a4f86,#26386a);box-shadow:0 6px 0 #142047}

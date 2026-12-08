@@ -21,8 +21,8 @@ const pw = require('./pw'), mode = process.argv[2] || 'draw';
     await p.screenshot({ path: pw.shots + '/mobil-rita.png' });
     for (let i = 0; i < 8; i++) { if (await p.$('.goal')) break; await stroke(await p.evaluate(() => renTest.drawPath())); console.log('ritat:', await p.textContent('#fb'), '|', await info()); await p.waitForTimeout(300); }
   } else {
-    await p.screenshot({ path: pw.shots + '/mobil-rakna.png' });
-    const ans = await p.evaluate(() => renTest.mathAnswer()), wrong = await p.$$eval('#mans button', (bs, a) => bs.find(x => +x.dataset.v !== a).dataset.v, ans);
+    await p.screenshot({ path: pw.shots + '/mobil-' + mode + '.png' });
+    const ans = await p.evaluate(() => renTest.mathAnswer()), wrong = await p.$$eval('#mans button', (bs, a) => bs.find(x => x.dataset.v !== a).dataset.v, ans);
     await p.dispatchEvent(`#mans button[data-v="${wrong}"]`, 'pointerdown'); console.log('fel svar:', await p.textContent('#fb'), '|', await info()); await p.waitForTimeout(1300);
     for (let i = 0; i < 8; i++) { if (await p.$('.goal')) break; const a = await p.evaluate(() => renTest.mathAnswer()); await p.dispatchEvent(`#mans button[data-v="${a}"]`, 'pointerdown'); await p.waitForTimeout(250); console.log('svar:', await p.textContent('#fb'), '|', await info()); }
   }

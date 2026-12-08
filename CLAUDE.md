@@ -32,7 +32,7 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | `js/phone/beat.js` | Styrsättet Tryck i takt |
 | `js/phone/zone.js` | Styrsättet Träffa gröna zonen |
 | `js/phone/draw.js` | Styrsättet Rita mönster (mönsterlista `PATTERNS`, likhet i `likeness`) |
-| `js/phone/math.js` | Styrsättet Räkna rätt |
+| `js/phone/quiz.js` | Frågestyrsätten Räkna rätt, Färgfällan och Ordpusslet (generatorer i `QUIZ`, ordlista i `WORDS`) |
 | `js/phone/main.js` | Namnformuläret, tar emot läget från TV:n (live + polling) |
 
 ## Data i Firebase (`rooms/<RUM>/`)
