@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Renracet – testa styrningen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+:root{--night:#0b1630;--snow:#eef3fb;--muted:#9fb0d4;--red:#c62f3a;--gold:#e9b43c;--pine:#1f6b4c;--card:#13224a;--line:#26386a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#1d3a72,var(--night) 70%);color:var(--snow);font:17px/1.45 Nunito,system-ui,sans-serif;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+h1{font-family:"Mountains of Christmas",Georgia,serif;color:#ff6b74;font-size:38px;line-height:1;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.me{font-weight:800;font-size:15px;color:var(--muted);text-align:right}
+.me button{appearance:none;background:none;border:0;color:var(--gold);font:inherit;text-decoration:underline;padding:4px 0;cursor:pointer}
+main{flex:1;display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.msg{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;text-align:center}
+.msg b{display:block;font-size:22px;line-height:1.2}
+.msg span{color:var(--muted)}
+input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--snow)}
+.names{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow-y:auto}
+.names button{width:100%;min-height:52px;appearance:none;border:2px solid var(--line);background:var(--card);color:var(--snow);font:inherit;font-weight:800;border-radius:14px;padding:8px;cursor:pointer;overflow-wrap:anywhere}
+.names button:active{border-color:var(--gold)}
+.tap{flex:1;min-height:260px;appearance:none;border:0;border-radius:32px;font:inherit;font-weight:800;font-size:42px;color:#fff;touch-action:none;
+  background:radial-gradient(circle at 50% 35%,#e5525c,var(--red) 60%,#8f1d27);box-shadow:0 10px 0 #6d141c,0 20px 40px rgba(0,0,0,.45);transition:transform .05s,box-shadow .05s}
+.tap.down{transform:translateY(8px);box-shadow:0 2px 0 #6d141c,0 8px 20px rgba(0,0,0,.45)}
+.tap:not(:disabled):active{transform:translateY(8px)}
+.tap:disabled{background:#33456f;box-shadow:0 10px 0 #1b2747;color:var(--muted);font-size:26px}
+.tapw{flex:1;position:relative;display:flex;min-height:260px}
+.tapw .tap{width:100%}
+.tgt{position:absolute;inset:0;z-index:2;border:10px solid #1f6b4c;border-radius:32px;pointer-events:none;transition:border-color .05s,box-shadow .05s}
+.tgt.on{border-color:#7cf0a8;box-shadow:0 0 28px #3ccf7f,inset 0 0 40px rgba(124,240,168,.55)}
+.ring{position:absolute;inset:0;z-index:3;border:6px solid var(--gold);border-radius:32px;pointer-events:none;opacity:0}
+.fb{text-align:center;font-weight:800;font-size:26px;min-height:1.3em;margin:0}
+.fb.good{color:#7cf0a8}.fb.ok{color:var(--gold)}.fb.bad{color:#ff9a9f}
+.zbar{position:relative;height:56px;border-radius:16px;background:linear-gradient(90deg,#6d141c,#8f1d27);border:2px solid var(--line);overflow:hidden}
+.zbar .y,.zbar .g,.zbar .c{position:absolute;top:0;bottom:0}
+.zbar .y{background:#c9952a}.zbar .g{background:#2aa05f}.zbar .c{background:#7cf0a8}
+.zbar .m{position:absolute;top:-2px;bottom:-2px;width:8px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 10px #fff}
+.tap.cool{filter:grayscale(.7) brightness(.8)}
+.fs{appearance:none;border:2px solid var(--line);background:var(--card);color:var(--snow);font:inherit;font-weight:800;font-size:14px;border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.adm{margin-top:14px;background:#2a1838;border:2px dashed #b07ad6;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.adm h2{margin:0;font-size:15px;color:#d9b8f2;text-transform:uppercase;letter-spacing:.06em}
+.adm button{appearance:none;border:0;border-radius:14px;min-height:52px;font:inherit;font-weight:800;font-size:19px;color:#fff;background:#7d3fb0;cursor:pointer}
+.adm button.sec{background:#3b2a52}
+.adm small{color:#d9b8f2}
+.hint{background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;font-size:15px;margin-top:10px}
+.info{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+.info .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800}
+.info .pl{font-size:34px;line-height:1.1;color:var(--gold)}.info .st{color:var(--muted);font-size:15px}
+.info .bar{height:14px;border-radius:7px;background:#0b1630;overflow:hidden}.info .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pine),#3ccf7f);border-radius:7px;transition:width .15s}
+.count{text-align:center;font-weight:800;font-size:20px;color:var(--gold);min-height:1.4em}
+.place{font-family:"Mountains of Christmas",Georgia,serif;font-size:64px;line-height:1;color:var(--gold);margin:6px 0}
+.err{color:#ff9a9f}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0482f;margin-right:6px;vertical-align:middle}
+.dot.on{background:#3ccf7f}
+/* rita mönster */
+.dwrap,.mwrap{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
+.dname{margin:0;text-align:center;font-weight:800;font-size:22px;color:#7cf0a8}
+.dcv{flex:1;width:100%;min-height:280px;background:#13224a;border:2px solid var(--line);border-radius:24px;touch-action:none}
+/* räkna rätt */
+.mq{margin:0;text-align:center;font-weight:800;font-size:44px;padding:18px 0}
+.mans{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.mans button{appearance:none;border:0;border-radius:22px;font:inherit;font-weight:800;font-size:40px;color:#fff;background:radial-gradient(circle at 50% 35%,#2f8f63,var(--pine));box-shadow:0 6px 0 #0f3b29;min-height:110px;touch-action:manipulation}
+.mans button:active{transform:translateY(4px);box-shadow:0 2px 0 #0f3b29}
+.mans button.wrong{background:#8f1d27;box-shadow:0 6px 0 #5a1017}
+.goal{align-items:center;justify-content:center;background:var(--card);border:2px solid #3ccf7f;border-radius:24px}
+.goal p{margin:0;font-weight:800;font-size:48px;color:#7cf0a8}
+
+/* testsidan */
+body{max-width:520px;margin:0 auto}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.modes button,.opts button{appearance:none;border:2px solid var(--line);background:var(--card);color:var(--snow);font:inherit;font-weight:800;font-size:14px;border-radius:999px;padding:7px 12px;cursor:pointer}
+.modes button[aria-pressed=true],.opts button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted);font-weight:700}
+.track{margin-top:12px;height:64px;border-radius:16px;background:linear-gradient(#e8eff8,#f6f9fd);position:relative;overflow:hidden;border:2px solid var(--line)}
+.track .goal-line{position:absolute;right:16px;top:0;bottom:0;width:6px;background:repeating-linear-gradient(#111 0 6px,#fff 6px 12px)}
+.track .deer{position:absolute;left:6px;top:8px;font-size:40px;line-height:1;transition:left .15s}
+.stats{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);font-weight:700;margin-top:6px}
+.res2{background:var(--card);border:2px solid #3ccf7f;border-radius:18px;padding:14px;text-align:center}
+.res2 b{display:block;font-size:30px;color:#7cf0a8}
+</style>
+</head>
+<body>
+<div class="top"><h1>Renracet</h1><div class="me">Testa styrningen<br><span style="font-weight:600">utan TV och Firebase</span></div></div>
+<div class="modes" id="modes" role="group" aria-label="Styrsätt">
+  <button type="button" data-c="tap">Tryck snabbt</button><button type="button" data-c="beat">Tryck i takt</button><button type="button" data-c="zone">Gröna zonen</button><button type="button" data-c="draw">Rita mönster</button><button type="button" data-c="math">Räkna rätt</button>
+</div>
+<div class="opts" id="opts">Längd: <button type="button" data-n="20">20 steg</button><button type="button" data-n="40">40</button><button type="button" data-n="60">60</button><button type="button" id="go" style="margin-left:auto;background:var(--pine);border-color:var(--pine)">Starta om</button></div>
+<div class="track"><div class="goal-line"></div><div class="deer" id="deer">🦌</div></div>
+<div class="stats"><span id="tm">0,0 s</span><span id="best"></span></div>
+<main id="main"></main>
+<script>
+// Samma styrkod som mobilsidan i Renracet (js/phone/beat.js, zone.js, draw.js, math.js), med en enkel testbana i stället för TV och Firebase.
+const $ = id => document.getElementById(id);
+const net = { synced: false, now: () => Date.now() };
+let state = null, count = 0, runKey = '', t0 = 0, ctrl = 'tap', need = 40, best = {}, lastView = '';
+const myDone = () => !!(state && state.status === 'running' && count >= need);
+function prog() {
+  info();
+  if (myDone() && state.status === 'running') finish();
+}
+function info() {
+  const el = $('info'), left = Math.max(0, need - count), unit = ctrl === 'tap' ? 'tryck' : 'steg';
+  $('deer').style.left = `calc(${Math.min(1, count / need)} * (100% - 70px) + 6px)`;
+  if (el) el.innerHTML = `<div class="row"><span class="pl">${state.status === 'countdown' ? 'Snart start' : count >= need ? 'I mål!' : 'Kör!'}</span><span class="st">${left} ${unit} kvar</span></div><div class="bar"><i style="width:${Math.min(100, count / need * 100).toFixed(1)}%"></i></div><div class="st">${Math.min(count, need)} av ${need} ${unit}</div>`;
+}
+function finish() {
+  state.status = 'done'; const t = (performance.now() - t0) / 1000, k = ctrl + need;
+  if (!best[k] || t < best[k]) best[k] = t;
+  main.innerHTML = `<div class="info" id="info"></div><div class="res2"><span>I mål på</span><b>${t.toFixed(1).replace('.', ',')} s</b><span>Bästa med ${need} steg: ${best[k].toFixed(1).replace('.', ',')} s</span></div><button class="tap" id="again" type="button" style="flex:none;min-height:90px;font-size:28px">Kör igen</button>`;
+  info(); $('again').onclick = start; bestTxt();
+}
+const bestTxt = () => { const b = best[ctrl + need]; $('best').textContent = b ? `Bästa: ${b.toFixed(1).replace('.', ',')} s` : ''; };
+// Styrsättet Tryck i takt: ring, grön ram, poäng per slag.
+// ---------- tryck i takt ----------
+const P = 500; let bSync = 0, bT0 = 0, bKey = '', lastB = -1, combo = 0, bAF = 0, lastTick = -1, ac = null;
+const beatMode = () => state && state.ctrl === 'beat';
+function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
+document.addEventListener('pointerdown', unlock, { passive: true });
+function tick(hi) {
+  if (!ac || ac.state !== 'running') return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = hi ? 1760 : 1320;
+  g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .08); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .1);
+}
+function startBeat() {
+  if (bKey !== runKey) { bKey = runKey; bT0 = performance.now(); lastB = -1; combo = 0; lastTick = -1; }
+  if (state.beatAt && net.synced) bT0 = performance.now() - (net.now() - state.beatAt);
+  cancelAnimationFrame(bAF);
+  const loop = now => {
+    const r = $('ring'), b = $('tap'); if (!r || !b || !state || !/running|countdown/.test(state.status)) return;
+    const x = (now - bT0) / P, ph = x - Math.floor(x), n = Math.floor(x);
+    const win = ph > .82 || ph < .18, tg = $('tgt'); if (tg) tg.classList.toggle('on', win && state.status === 'running');
+    r.style.opacity = ph < .18 ? '0' : String(.25 + .75 * ph); r.style.transform = `scale(${.12 + .88 * ph})`;
+    if (!b.classList.contains('down')) b.style.transform = `scale(${1 + .05 * Math.max(0, 1 - ph * 5)})`;
+    if (n !== lastTick) { lastTick = n; if (!state.beatSnd) tick(((n % 4) + 4) % 4 === 0); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }
+    bAF = requestAnimationFrame(loop);
+  };
+  bAF = requestAnimationFrame(loop);
+}
+function beatTap() {
+  const x = (performance.now() - bT0) / P, b = Math.round(x), err = Math.abs(x - b) * P, fb = $('fb');
+  let pts = 0, txt, cls;
+  if (b <= lastB) { combo = 0; txt = 'Två tryck på samma slag'; cls = 'bad'; }
+  else {
+    lastB = b;
+    if (err < 90) { pts = 3; txt = 'Perfekt!'; cls = 'good'; } else if (err < 170) { pts = 2; txt = 'Bra!'; cls = 'ok'; } else { txt = 'Ur takt'; cls = 'bad'; }
+    if (pts) { combo++; if (combo >= 8) { pts++; txt += ` ${combo} i rad!`; } } else combo = 0;
+  }
+  count += pts;
+  if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
+  prog();
+}
+
+// Styrsättet Träffa gröna zonen: markör, zon och poäng.
+// ---------- träffa gröna zonen ----------
+const SWEEP = 750; let zT0 = 0, zKey = '', zc = .5, zAF = 0, zCool = 0, zPos = .5;
+const zoneMode = () => state && state.ctrl === 'zone';
+const ZW = { c: .035, g: .085, y: .16 };
+function zoneDraw() {
+  const put = (id, w) => { const e = $(id); if (e) { const l = Math.max(0, zc - w), r = Math.min(1, zc + w); e.style.left = l * 100 + '%'; e.style.width = (r - l) * 100 + '%'; } };
+  put('zy', ZW.y); put('zg', ZW.g); put('zc', ZW.c);
+}
+function startZone() {
+  if (zKey !== runKey) { zKey = runKey; zT0 = performance.now(); zc = .5; zCool = 0; zoneDraw(); }
+  cancelAnimationFrame(zAF);
+  const loop = now => {
+    const m = $('zm'), b = $('tap'); if (!m || !b || !state || state.status !== 'running') return;
+    const x = ((now - zT0) / SWEEP) % 2; zPos = .03 + (x < 1 ? x : 2 - x) * .94;
+    m.style.left = zPos * 100 + '%';
+    b.classList.toggle('cool', now < zCool);
+    zAF = requestAnimationFrame(loop);
+  };
+  zAF = requestAnimationFrame(loop);
+}
+function zoneTap() {
+  const now = performance.now(), fb = $('fb'); if (now < zCool) return;
+  const d = Math.abs(zPos - zc); let pts = 0, txt, cls;
+  if (d <= ZW.c) { pts = 4; txt = 'Mitt i prick!'; cls = 'good'; } else if (d <= ZW.g) { pts = 3; txt = 'Grönt!'; cls = 'good'; } else if (d <= ZW.y) { pts = 1; txt = 'Nästan'; cls = 'ok'; } else { txt = 'Miss!'; cls = 'bad'; }
+  zCool = now + (pts ? 150 : 600);
+  if (pts) { zc = .2 + Math.random() * .6; zoneDraw(); }
+  count += pts;
+  if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
+  prog();
+}
+
+// Styrsättet Rita mönster: ett julmönster visas, rita av det med fingret i ett drag. Tillräckligt likt ger steg, sedan kommer nästa.
+const drawMode = () => state && state.ctrl === 'draw';
+const circ = (cx, cy, r, a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+const PATTERNS = [
+  ['Stjärna', Array.from({ length: 11 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .17 : .42; return [.5 + Math.cos(a) * r, .53 + Math.sin(a) * r]; })],
+  ['Snöboll', circ(.5, .5, .36)],
+  ['Sicksack', [[.1, .3], [.3, .7], [.5, .3], [.7, .7], [.9, .3]]],
+  ['Julgran', [[.5, .08], [.24, .4], [.38, .4], [.14, .7], [.44, .7], [.44, .9], [.56, .9], [.56, .7], [.86, .7], [.62, .4], [.76, .4], [.5, .08]]],
+  ['Godisstång', [[.62, .92], [.62, .35]].concat(circ(.47, .35, .15, 0, -Math.PI, 20).slice(1))],
+  ['Hjärta', [[.5, .85], [.15, .48]].concat(circ(.32, .36, .18, Math.PI * .85, Math.PI * 2, 16), circ(.68, .36, .18, Math.PI, Math.PI * 2.15, 16), [[.85, .48], [.5, .85]])],
+  ['Bjällra', [[.2, .75], [.28, .6], [.3, .4]].concat(circ(.5, .4, .2, Math.PI, Math.PI * 2, 20), [[.72, .6], [.8, .75], [.2, .75]])],
+  ['Blixt', [[.6, .08], [.3, .52], [.52, .52], [.38, .92], [.75, .4], [.52, .4], [.6, .08]]],
+];
+let dKey = '', dIdx = -1, dPath = [], dCool = 0;
+function nextPattern() { let i; do { i = Math.floor(Math.random() * PATTERNS.length); } while (i === dIdx && PATTERNS.length > 1); dIdx = i; }
+// spreads n points evenly along a path, so that drawings at any speed compare fairly
+function resample(pts, n) {
+  if (pts.length < 2) return pts.slice();
+  const seg = [], L = [0]; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L.push(L[i - 1] + d); }
+  const tot = L[L.length - 1] || 1, out = []; let j = 0;
+  for (let k = 0; k < n; k++) { const t = tot * k / (n - 1); while (j < seg.length - 1 && L[j + 1] < t) j++; const f = seg[j] ? (t - L[j]) / seg[j] : 0; out.push([pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f]); }
+  return out;
+}
+// how much of the pattern was covered and how much of the drawing stayed on the pattern, 0–1
+function likeness(user, pat) {
+  const a = resample(pat, 60), b = resample(user, 60), tol = .1;
+  const near = (p, set) => set.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < tol);
+  const cover = a.filter(p => near(p, b)).length / a.length, stay = b.filter(p => near(p, a)).length / b.length;
+  return Math.min(cover, stay);
+}
+function dGeo() { const c = $('dcv'); if (!c) return null; const r = c.getBoundingClientRect(), s = Math.min(r.width, r.height); return { c, r, s, ox: (r.width - s) / 2, oy: (r.height - s) / 2 }; }
+function dPaint(user) {
+  const g = dGeo(); if (!g) return; const { c, r, s, ox, oy } = g, dpr = devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  const P = p => [ox + p[0] * s, oy + p[1] * s], pat = PATTERNS[dIdx][1];
+  x.lineCap = x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(124,240,168,.35)'; x.lineWidth = s * .09; x.beginPath(); pat.forEach((p, i) => { const [a, b] = P(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke();
+  const [sx, sy] = P(pat[0]); x.fillStyle = '#7cf0a8'; x.beginPath(); x.arc(sx, sy, s * .035, 0, 7); x.fill();
+  if (user && user.length > 1) { x.strokeStyle = '#ffd166'; x.lineWidth = s * .025; x.beginPath(); user.forEach((p, i) => { const [a, b] = P(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); }
+  $('dname').textContent = 'Rita: ' + PATTERNS[dIdx][0];
+}
+function drawSetup(running) {
+  if (dKey !== runKey || dIdx < 0) { dKey = runKey; nextPattern(); }
+  const c = $('dcv'); if (!c || c.dataset.on) { dPaint(dPath); return; }
+  c.dataset.on = 1; dPaint();
+  const pt = e => { const g = dGeo(); return [(e.clientX - g.r.left - g.ox) / g.s, (e.clientY - g.r.top - g.oy) / g.s]; };
+  let down = false;
+  c.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); if (!state || state.status !== 'running' || myDone() || performance.now() < dCool) return; down = true; c.setPointerCapture(e.pointerId); dPath = [pt(e)]; dPaint(dPath); });
+  c.addEventListener('pointermove', e => { if (!down) return; e.preventDefault(); dPath.push(pt(e)); dPaint(dPath); });
+  const end = e => {
+    if (!down) return; down = false;
+    const fb = $('fb'), q = dPath.length > 4 ? likeness(dPath, PATTERNS[dIdx][1]) : 0;
+    let pts = 0, txt, cls;
+    if (q >= .9) { pts = 6; txt = 'Perfekt!'; cls = 'good'; } else if (q >= .72) { pts = 5; txt = 'Snyggt!'; cls = 'good'; } else { txt = `Försök igen (${Math.round(q * 100)} % likt)`; cls = 'bad'; dCool = performance.now() + 400; }
+    if (pts) { count += pts; nextPattern(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} }
+    dPath = []; if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; } dPaint(); prog();
+  };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  ['touchstart', 'touchmove'].forEach(t => c.addEventListener(t, e => e.preventDefault(), { passive: false }));
+}
+// for the automated tests: the current pattern in screen coordinates
+window.renTest = Object.assign(window.renTest || {}, { drawPath: () => { const g = dGeo(); return g && PATTERNS[dIdx][1].map(p => [g.r.left + g.ox + p[0] * g.s, g.r.top + g.oy + p[1] * g.s]); } });
+
+// Styrsättet Räkna rätt: en kort uppgift i taget med fyra svar. Rätt svar ger steg, fel ger en kort paus.
+const mathMode = () => state && state.ctrl === 'math';
+let mKey = '', mQ = null, mCool = 0;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const ICONS = ['🎁', '⭐', '🦌', '🎄', '🔔', '❄️', '🍬', '🧦'];
+function newQ() {
+  const t = rnd(0, 2); let a, b, ans, txt;
+  if (t === 0) { a = rnd(2, 19); b = rnd(2, 19); ans = a + b; txt = `${a} + ${b}`; }
+  else if (t === 1) { a = rnd(6, 25); b = rnd(2, a - 1); ans = a - b; txt = `${a} − ${b}`; }
+  else { a = rnd(2, 9); b = rnd(2, 9); ans = a * b; txt = `${a} × ${b}`; }
+  const opts = new Set([ans]);
+  while (opts.size < 4) { const w = ans + rnd(-6, 6); if (w >= 0 && w !== ans) opts.add(w); }
+  mQ = { txt, ans, icon: ICONS[rnd(0, ICONS.length - 1)], opts: [...opts].sort(() => Math.random() - .5) };
+}
+function mPaint(running) {
+  const q = $('mq'), o = $('mans'); if (!q || !o) return;
+  const k = mQ.txt + running; if (o.dataset.k === k) return; o.dataset.k = k;
+  q.textContent = running ? `${mQ.icon} ${mQ.txt} = ?` : 'Gör dig redo…';
+  o.innerHTML = running ? mQ.opts.map(v => `<button type="button" data-v="${v}">${v}</button>`).join('') : '';
+}
+function mathSetup(running) {
+  if (mKey !== runKey || !mQ) { mKey = runKey; newQ(); }
+  const o = $('mans'); if (!o) return;
+  mPaint(running);
+  if (o.dataset.on) return; o.dataset.on = 1;
+  o.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return; e.preventDefault(); unlock();
+    if (!state || state.status !== 'running' || myDone() || performance.now() < mCool) return;
+    const fb = $('fb');
+    if (+b.dataset.v === mQ.ans) { count += 4; if (fb) { fb.textContent = 'Rätt!'; fb.className = 'fb good'; } if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) {} newQ(); mPaint(true); }
+    else { b.classList.add('wrong'); mCool = performance.now() + 1000; if (fb) { fb.textContent = `Fel, ${mQ.txt} = ${mQ.ans}`; fb.className = 'fb bad'; } setTimeout(() => { newQ(); mPaint(state && state.status === 'running'); }, 1000); }
+    prog();
+  });
+}
+window.renTest = Object.assign(window.renTest || {}, { mathAnswer: () => mQ && mQ.ans });
+
+
+const main = $('main');
+function view() {
+  const running = state.status === 'running', btn = t => `<button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? t : 'Snart…'}</button>`;
+  let html;
+  if (ctrl === 'draw') html = `<div class="info" id="info"></div><div class="dwrap"><p class="dname" id="dname"></p><canvas id="dcv" class="dcv"></canvas></div><p class="fb" id="fb"></p>`;
+  else if (ctrl === 'math') html = `<div class="info" id="info"></div><div class="mwrap"><p class="mq" id="mq"></p><div class="mans" id="mans"></div></div><p class="fb" id="fb"></p>`;
+  else if (ctrl === 'zone') html = `<div class="info" id="info"></div><div class="zbar" id="zbar"><div class="y" id="zy"></div><div class="g" id="zg"></div><div class="c" id="zc"></div><div class="m" id="zm"></div></div>${btn('TRYCK!')}<p class="fb" id="fb"></p>`;
+  else if (ctrl === 'beat') html = `<div class="info" id="info"></div><div class="tapw"><div class="tgt" id="tgt"></div><div class="ring" id="ring"></div>${btn('I TAKT!')}</div><p class="fb" id="fb"></p>`;
+  else html = `<div class="info" id="info"></div>${btn('SPRING!')}`;
+  main.innerHTML = html;
+  const b = $('tap');
+  if (b) {
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); unlock(); if (b.disabled || myDone()) return;
+      b.classList.add('down');
+      if (ctrl === 'beat') { beatTap(); return; }
+      if (ctrl === 'zone') { zoneTap(); return; }
+      count++; prog(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('down')));
+  }
+  if (ctrl === 'draw') drawSetup(running);
+  if (ctrl === 'math') mathSetup(running);
+  if (ctrl === 'zone') { zoneDraw(); if (running) startZone(); }
+  if (ctrl === 'beat' && running) startBeat();
+  prog();
+}
+let cdT = 0;
+function start() {
+  clearTimeout(cdT); count = 0; runKey = 'r' + Date.now(); state = { status: 'countdown', ctrl }; view();
+  cdT = setTimeout(() => { state.status = 'running'; t0 = performance.now(); view(); }, 1500);
+}
+setInterval(() => { if (state && state.status === 'running') $('tm').textContent = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s'; }, 100);
+function sel() { document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === ctrl)); document.querySelectorAll('#opts [data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === need)); bestTxt(); }
+$('modes').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { ctrl = b.dataset.c; sel(); start(); } };
+$('opts').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { need = +b.dataset.n; sel(); start(); } };
+$('go').onclick = () => { unlock(); start(); };
+sel(); start();
+</script>
+</body>
+</html>
