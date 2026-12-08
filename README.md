@@ -4,7 +4,7 @@ Julfestens renlopp för storbilds-tv. Ett valfritt antal heat, heatvinnarna möt
 
 Varje deltagare anmäler sig och styr sin egen ren från mobilen: skanna QR-koden på tv:n, skriv ditt namn och tryck så snabbt du kan när loppet startar. Med mobilstyrning tävlar bara de som har anmält sig. Antal heat och renar per heat ställer du in under Upplägg.
 
-- `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n)
+- `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n). Allt ställs in under **Inställningar**: heat och finaler eller ett enda lopp (1–12 renar), antal heat, renar per heat, tryck till mål, priser och Firebase.
 - `phone.html` – mobilsidan som QR-koden leder till
 - `net.js` – liten klient för Firebase Realtime Database (REST, ingen SDK)
 - `vendor/qrcode.js` – [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) av Kazuhiko Arase, MIT-licens
@@ -32,6 +32,6 @@ Databasen innehåller bara deltagarnas namn och antal tryck. Den som har adresse
 
 ## På festen
 
-1. Fyll i deltagare och priser, ställ in loppets längd och koppla upp mot Firebase.
+1. Öppna **Inställningar**: välj upplägg, antal tryck till mål och priser, och koppla upp mot Firebase.
 2. Klicka **Storbildsläge**. Mellanslag startar loppet och går vidare till nästa.
 3. Alla skannar QR-koden och skriver sitt namn. Ställ in antal heat och renar per heat, och klicka **Lotta heat** när alla är med. Mobilen visar själv när det är dags att springa.
