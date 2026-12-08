@@ -49,3 +49,15 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .err{color:#ff9a9f}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0482f;margin-right:6px;vertical-align:middle}
 .dot.on{background:#3ccf7f}
+/* rita mönster */
+.dwrap,.mwrap{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
+.dname{margin:0;text-align:center;font-weight:800;font-size:22px;color:#7cf0a8}
+.dcv{flex:1;width:100%;min-height:280px;background:#13224a;border:2px solid var(--line);border-radius:24px;touch-action:none}
+/* räkna rätt */
+.mq{margin:0;text-align:center;font-weight:800;font-size:44px;padding:18px 0}
+.mans{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.mans button{appearance:none;border:0;border-radius:22px;font:inherit;font-weight:800;font-size:40px;color:#fff;background:radial-gradient(circle at 50% 35%,#2f8f63,var(--pine));box-shadow:0 6px 0 #0f3b29;min-height:110px;touch-action:manipulation}
+.mans button:active{transform:translateY(4px);box-shadow:0 2px 0 #0f3b29}
+.mans button.wrong{background:#8f1d27;box-shadow:0 6px 0 #5a1017}
+.goal{align-items:center;justify-content:center;background:var(--card);border:2px solid #3ccf7f;border-radius:24px}
+.goal p{margin:0;font-weight:800;font-size:48px;color:#7cf0a8}

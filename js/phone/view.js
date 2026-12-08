@@ -4,11 +4,12 @@ const ord = n => n + (n === 1 || n === 2 ? ':a' : ':e');
 function prog() {
   const el = $('info'); if (!el || !state || !/running|countdown/.test(state.status)) { if (el) el.innerHTML = ''; return; }
   const need = +state.need || 0, live = arr(state.live).map(Number), me_ = myId(), fin = +state.fin || 0, p = live.indexOf(me_) + 1, n = arr(state.runners).length;
-  const done = myDone() || (p && p <= fin), left = Math.max(0, need - count), unit = state.ctrl === 'beat' || state.ctrl === 'zone' ? 'steg' : 'tryck';
+  const done = myDone() || (p && p <= fin), left = Math.max(0, need - count), unit = state.ctrl && state.ctrl !== 'tap' ? 'steg' : 'tryck';
   const place = state.status === 'countdown' ? 'Snart start' : p && p <= fin ? `I mål som ${ord(p)}!` : done ? 'I mål!' : p ? `Plats ${p} av ${n}` : `${n} renar`;
   el.innerHTML = `<div class="row"><span class="pl">${place}</span><span class="st">${need ? (done ? 'Klart!' : `${left} ${unit} kvar`) : count + ' ' + unit}</span></div>`
     + (need ? `<div class="bar"><i style="width:${Math.min(100, count / need * 100).toFixed(1)}%"></i></div><div class="st">${Math.min(count, need)} av ${need} ${unit}</div>` : '');
   const b = $('tap');
+  if (done) document.querySelectorAll('.dwrap,.mwrap').forEach(e => { if (!e.classList.contains('goal')) { e.classList.add('goal'); e.innerHTML = '<p>I MÅL!</p>'; } });
   if (b && done && !b.disabled) { b.disabled = true; b.textContent = 'I MÅL!'; const r = $('ring'); if (r) r.style.display = 'none'; const t = $('tgt'); if (t) t.style.display = 'none'; }
 }
 
@@ -32,6 +33,15 @@ function view() {
     return;
   }
   const running = state.status === 'running', racing = running || state.status === 'countdown';
+  const hdr = msg => racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>${msg}</span></div>`;
+  if (drawMode()) {
+    set(`${hdr('Du är med! Den här gången ritar du av julmönster med fingret.')}<div class="dwrap"><p class="dname" id="dname"></p><canvas id="dcv" class="dcv"></canvas></div><p class="fb" id="fb"></p>`, true);
+    drawSetup(running); return;
+  }
+  if (mathMode()) {
+    set(`${hdr('Du är med! Den här gången gäller det att räkna rätt.')}<div class="mwrap"><p class="mq" id="mq"></p><div class="mans" id="mans"></div></div><p class="fb" id="fb"></p>`, true);
+    mathSetup(running); return;
+  }
   if (zoneMode()) {
     set(`${racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>Du är med! Den här gången gäller det att träffa den gröna zonen.</span></div>`}
     <div class="zbar" id="zbar"><div class="y" id="zy"></div><div class="g" id="zg"></div><div class="c" id="zc"></div><div class="m" id="zm"></div></div>

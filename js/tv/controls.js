@@ -35,7 +35,7 @@ $('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('s
 ['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
 // steering can differ between the qualifier (q), the heats or a single race (h) and the finals (f)
-const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen' };
+const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt' };
 const cgrp = k => one() || !k ? 'h' : k === 'q' ? 'q' : 'abc'.includes(k) ? 'f' : 'h';
 const okC = c => CTRLS[c] ? c : '';
 const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; return okC(S['ctrl_' + cgrp(k)]) || okC(S.ctrl) || 'tap'; };

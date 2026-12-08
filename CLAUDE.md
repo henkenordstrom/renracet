@@ -31,6 +31,8 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | `js/phone/view.js` | Vad som visas: väntan, knappen, placering, steg kvar (`view()`, `prog()`) |
 | `js/phone/beat.js` | Styrsättet Tryck i takt |
 | `js/phone/zone.js` | Styrsättet Träffa gröna zonen |
+| `js/phone/draw.js` | Styrsättet Rita mönster (mönsterlista `PATTERNS`, likhet i `likeness`) |
+| `js/phone/math.js` | Styrsättet Räkna rätt |
 | `js/phone/main.js` | Namnformuläret, tar emot läget från TV:n (live + polling) |
 
 ## Data i Firebase (`rooms/<RUM>/`)
@@ -45,3 +47,6 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 2. Kör `tests/run.sh` (eller `tests/run.sh <del av testnamn>`). Alla ska bli `OK`.
 3. Kör `tools/bump.sh` så att versionen höjs i både `index.html` och `phone.html`. Annars kan TV:n och mobilerna köra gamla filer från cachen, och mobilerna laddar om sig själva när TV:ns version skiljer sig.
 4. Committa och pusha till `main`. GitHub Pages uppdateras inom några minuter.
+
+## Lägga till ett styrsätt
+Lägg namnet i `CTRLS` i `js/tv/controls.js`, en fil i `js/phone/` som ökar `count` och anropar `prog()`, en gren i `view()` i `js/phone/view.js` och filen i listan i `phone.html`. Lägg till ett test i `tests/`.
