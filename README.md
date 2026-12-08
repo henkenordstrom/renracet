@@ -1,10 +1,16 @@
 # Renracet
 
-Julfestens renlopp för storbilds-tv. Ett valfritt antal heat, heatvinnarna möts i A-finalen (1:a, 2:a och 3:e pris) och de som kom sist i sina heat kör en tröstfinal.
+Julfestens renlopp för storbilds-tv, där vi korar kontorets **renskötare**.
 
-Varje deltagare anmäler sig och styr sin egen ren från mobilen: skanna QR-koden på tv:n, skriv ditt namn och tryck så snabbt du kan när loppet startar. Med mobilstyrning tävlar bara de som har anmält sig. Antal heat och renar per heat ställer du in under Upplägg.
+1. **Kvalet:** alla kör samtidigt. Placeringen seedar alla till heaten (ormseedning), så att de bästa hamnar i olika heat.
+2. **Heaten** (antal ställs in, standard 5): 1:an och 2:an går till A-finalen, 3:an och 4:an till B-finalen, resten till C-finalen.
+3. **Finalerna** körs i ordningen C, B, A. Vinnarna i C- och B-finalen får pris, och 1:an, 2:an och 3:an i A-finalen får pris. A-finalens vinnare blir kontorets renskötare.
 
-- `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n). Allt ställs in under **Inställningar**: heat och finaler eller ett enda lopp (1–12 renar), antal heat, renar per heat, tryck till mål, priser och Firebase.
+Det finns också läget **Ett enda lopp**, där 1–30 renar kör ett lopp utan kval och heat.
+
+Varje deltagare anmäler sig och styr sin egen ren från mobilen: skanna QR-koden på tv:n, skriv ditt namn och tryck så snabbt du kan när loppet startar. Med mobilstyrning tävlar bara de som har anmält sig. Antal heat ställer du in under Inställningar.
+
+- `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n). Allt ställs in under **Inställningar**: kval, heat och finaler eller ett enda lopp, antal heat, tryck till mål, priser och Firebase.
 - `phone.html` – mobilsidan som QR-koden leder till
 - `net.js` – liten klient för Firebase Realtime Database (REST, ingen SDK)
 - `vendor/qrcode.js` – [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) av Kazuhiko Arase, MIT-licens
@@ -34,4 +40,4 @@ Databasen innehåller bara deltagarnas namn och antal tryck. Den som har adresse
 
 1. Öppna **Inställningar**: välj upplägg, antal tryck till mål och priser, och koppla upp mot Firebase.
 2. Klicka **Storbildsläge**. Mellanslag startar loppet och går vidare till nästa.
-3. Alla skannar QR-koden och skriver sitt namn. Ställ in antal heat och renar per heat, och klicka **Lotta heat** när alla är med. Mobilen visar själv när det är dags att springa.
+3. Alla skannar QR-koden och skriver sitt namn. Klicka **Stäng anmälan** när alla är med och starta kvalet. Mobilen visar själv när det är dags att springa.

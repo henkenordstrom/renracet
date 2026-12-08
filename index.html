@@ -49,7 +49,8 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .res li .p{width:2.2ch;text-align:right;font-weight:800;color:var(--muted)}
 .res li .n{flex:1;font-weight:700;overflow-wrap:anywhere}
 .res li .t{font-size:13px;font-weight:800;padding:1px 10px;border-radius:999px;white-space:nowrap}
-.t.a{background:var(--gold);color:#3a2604}.t.c{background:var(--pine);color:#fff}.t.pr{background:var(--red);color:#fff}
+.t.a{background:var(--gold);color:#3a2604}.t.b{background:#2f6fb3;color:#fff}.t.q{background:var(--line);color:var(--ink)}.t.c{background:var(--pine);color:#fff}.t.pr{background:var(--red);color:#fff}
+.res.wide{width:min(100%,980px)}.res ol.many{columns:2 320px;column-gap:28px}.res ol.many li{break-inside:avoid;padding:3px 0}body.tv .res.wide{font-size:19px}body.tv .res.wide .big{font-size:60px}
 @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:28px}
@@ -57,7 +58,7 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .heats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .heat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
 .heat.cur{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
-.heat.fin{border-color:var(--gold)}
+.heat.fin{border-color:var(--gold)}.heat.wide{grid-column:1/-1}.heat.wide ol{columns:3 160px;column-gap:18px}.heat.wide li{break-inside:avoid}
 .heat h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px}
 .heat h3 small{font-weight:600;color:var(--muted);font-size:13px}
 .heat ol{margin:0;padding:0;list-style:none}
@@ -149,12 +150,11 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
     <section aria-labelledby="h-fmt">
       <h3 id="h-fmt">Upplägg</h3>
       <div class="seg" role="group" aria-label="Upplägg">
-        <button type="button" id="mode-tour" aria-pressed="true">Heat och finaler</button>
+        <button type="button" id="mode-tour" aria-pressed="true">Kval, heat och finaler</button>
         <button type="button" id="mode-single" aria-pressed="false">Ett enda lopp</button>
       </div>
       <div class="pz" id="tour-opts" style="margin-top:12px">
         <label for="hc">Antal heat</label><input id="hc" type="number" min="2" max="10" step="1" inputmode="numeric">
-        <label for="per">Renar per heat</label><input id="per" type="number" min="2" max="12" step="1" inputmode="numeric">
       </div>
       <p class="note" id="plan-note"></p>
       <div class="pz" style="margin-top:12px">
@@ -165,10 +165,11 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
     <section aria-labelledby="h-prz">
       <h3 id="h-prz">Priser</h3>
       <div class="pz">
-        <label for="pz1">1:a pris</label><input id="pz1" placeholder="Vad vinner ettan?">
-        <label for="pz2">2:a pris</label><input id="pz2" placeholder="Vad vinner tvåan?">
-        <label for="pz3">3:e pris</label><input id="pz3" placeholder="Vad vinner trean?">
-        <label for="pzc" id="pzc-l">Tröstpris</label><input id="pzc" placeholder="Till tröstfinalens vinnare">
+        <label for="pz1">A-final 1:a</label><input id="pz1" placeholder="Vad vinner ettan?">
+        <label for="pz2">A-final 2:a</label><input id="pz2" placeholder="Vad vinner tvåan?">
+        <label for="pz3">A-final 3:e</label><input id="pz3" placeholder="Vad vinner trean?">
+        <label for="pzb" id="pzb-l">B-finalen</label><input id="pzb" placeholder="Till B-finalens vinnare">
+        <label for="pzc" id="pzc-l">C-finalen</label><input id="pzc" placeholder="Till C-finalens vinnare">
       </div>
     </section>
     <section aria-labelledby="h-mob">
@@ -212,25 +213,39 @@ function load() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function drawHeats() {
-  const all = shuffle(S.names.map((_, i) => i)), n = single() ? 1 : HC(), cap = single() ? 12 : n * PER(), ids = all.slice(0, cap);
-  S.out = all.slice(cap); S.times = {};
-  S.heats = Array.from({ length: n }, () => []);
-  ids.forEach((id, k) => S.heats[k % n].push(id));
-  S.res = {};
+  const all = shuffle(S.names.map((_, i) => i)), cap = single() ? 30 : 60;
+  S.pool = all.slice(0, cap); S.out = all.slice(cap); S.times = {}; S.res = {}; S.heats = null;
 }
 
-// the running order: five heats, then the consolation final, then the A final
-const stages = () => S.heats.map((_, i) => 'h' + i).concat(S.heats.length > 1 ? ['c', 'a'] : []);
-const stageName = k => k === 'a' ? 'A-finalen' : k === 'c' ? 'Tröstfinalen' : S.heats.length === 1 ? 'Loppet' : 'Heat ' + (+k.slice(1) + 1);
-const minPlayers = () => single() ? 1 : HC() * 2;
+// the running order: a qualifier with everyone, seeded heats, then the C, B and A finals
+const one = () => single();
+const pool = () => S.pool || [];
+function heatsArr() {
+  if (one()) return [pool()];
+  const n = HC(), hs = Array.from({ length: n }, () => []);
+  (S.res.q || []).forEach((id, r) => { const round = Math.floor(r / n), p = r % n; hs[round % 2 ? n - 1 - p : p].push(id); });
+  return hs;
+}
+const heatOfRank = r => { const n = HC(), round = Math.floor(r / n), p = r % n; return round % 2 ? n - 1 - p : p; };
+const heatsDone = () => !one() && !!S.res.q && heatsArr().every((h, i) => !h.length || S.res['h' + i]);
+function stages() {
+  if (!S.pool) return [];
+  if (one()) return ['h0'];
+  const hs = heatsArr().map((_, i) => 'h' + i), fin = ['c', 'b', 'a'];
+  return ['q'].concat(hs, heatsDone() ? fin.filter(k => S.res[k] || field(k).length) : fin);
+}
+const stageName = k => k === 'q' ? 'Kvalet' : k === 'a' ? 'A-finalen' : k === 'b' ? 'B-finalen' : k === 'c' ? 'C-finalen' : one() ? 'Loppet' : 'Heat ' + (+k.slice(1) + 1);
+const minPlayers = () => one() ? 1 : HC();
 const regPhase = () => !!(net && !S.keys);
 function field(k) {
-  if (k[0] === 'h') return S.heats[+k.slice(1)] || [];
-  const hs = S.heats.map((_, i) => S.res['h' + i]);
-  if (hs.some(r => !r)) return [];
-  return k === 'a' ? hs.map(r => r[0]) : hs.map(r => r[r.length - 1]);
+  if (k === 'q') return pool();
+  if (k[0] === 'h') return heatsArr()[+k.slice(1)] || [];
+  if (!heatsDone()) return [];
+  const rs = heatsArr().map((_, i) => S.res['h' + i] || []);
+  const sl = k === 'a' ? [0, 2] : k === 'b' ? [2, 4] : [4, 99];
+  return rs.flatMap(r => r.slice(sl[0], sl[1]));
 }
-const current = () => regPhase() ? null : stages().find(k => !S.res[k]) || null;
+const current = () => regPhase() ? null : stages().find(k => !S.res[k] && field(k).length) || null;
 const nm = id => S.names[id] ?? '?';
 const prize = k => (S.prizes[k] || '').trim();
 
@@ -238,11 +253,11 @@ const prize = k => (S.prizes[k] || '').trim();
 const cv = $('cv'), fig = $('fig'), ctx = cv.getContext('2d');
 let W = 0, H = 0, race = null, flakes = [];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function lanesNow() { if (race) return race.runners.length; const k = current(); return Math.max(2, field(k || 'a').length || 4); }
+function lanesNow() { if (race) return race.runners.length; const k = current(), lastK = stages().filter(x => S.res[x]).pop(); return Math.max(2, (k ? field(k) : lastK ? S.res[lastK] : []).length || 4); }
 function size() {
   const n = lanesNow(), w = fig.clientWidth;
   const tv = document.body.classList.contains('tv');
-  const lh = w < 520 ? 38 : 50, h = tv ? Math.max(360, innerHeight - fig.getBoundingClientRect().top - (net ? 230 : 120)) : Math.max(400, 92 + n * lh + 26);
+  const lh = w < 520 ? 38 : 50, qrOn = net && !(tv && race), h = tv ? Math.max(360, innerHeight - fig.getBoundingClientRect().top - (qrOn ? 230 : 120)) : Math.max(400, Math.min(TOP(n) + n * lh + 16, Math.max(400, innerHeight - 170)));
   fig.style.height = h + 'px';
   const dpr = devicePixelRatio || 1;
   W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -252,9 +267,10 @@ function size() {
 }
 const ro = new ResizeObserver(size); ro.observe(fig); addEventListener('resize', size);
 
+const TOP = n => n > 10 ? 60 : 92;
 function geo(n) {
-  const tv = document.body.classList.contains('tv'), top = 92, lh = Math.min(tv ? 220 : 70, (H - top - 26) / n), lab = W < 520 ? 82 : tv ? Math.round(W * .15) : 150;
-  return { top, lh, x0: lab + 24, x1: W - (W < 520 ? 26 : 56), lab };
+  const tv = document.body.classList.contains('tv'), top = TOP(n), lh = Math.min(tv ? 220 : 70, (H - top - 16) / n), s = lh / 52;
+  return { top, lh, x0: 14 + 26 * s, x1: W - (W < 520 ? 30 : 60), lab: 12 };
 }
 function bg(n, t) {
   const g = ctx.createLinearGradient(0, 0, 0, 100);
@@ -274,10 +290,11 @@ function bg(n, t) {
   ctx.fillStyle = '#fff';
   for (let i = 0; i < 30; i++) ctx.fillRect((i * 137.5) % W, (i * 53) % 60 + 4, 1.4, 1.4);
   // snowy hills and firs
-  ctx.fillStyle = '#dfe9f5'; ctx.beginPath(); ctx.moveTo(0, 92);
-  for (let x = 0; x <= W; x += 30) ctx.lineTo(x, 80 - Math.sin(x / 140) * 8);
-  ctx.lineTo(W, 92); ctx.fill();
-  for (let x = 12; x < W; x += 46) tree(x, 86, 14 + ((x * 7) % 9));
+  const T = TOP(n);
+  ctx.fillStyle = '#dfe9f5'; ctx.beginPath(); ctx.moveTo(0, T);
+  for (let x = 0; x <= W; x += 30) ctx.lineTo(x, T - 12 - Math.sin(x / 140) * 8);
+  ctx.lineTo(W, T); ctx.fill();
+  for (let x = 12; x < W; x += 46) tree(x, T - 6, (T > 70 ? 14 : 10) + ((x * 7) % 9));
   const { top, lh, x0, x1, lab } = geo(n);
   for (let i = 0; i < n; i++) {
     const y = top + i * lh;
@@ -329,15 +346,21 @@ function paint(t) {
   const lead = race && race.status === 'running' && !race.order.length ? race.runners.reduce((a, b) => b.pos > a.pos ? b : a) : null;
   ids.forEach((id, i) => {
     const y = top + i * lh, r = race ? race.runners[i] : null, pos = r ? Math.min(r.pos, 1.04) : 0;
-    ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fillRect(6, y + 6, 4, lh - 12);
-    ctx.fillStyle = '#14213d'; ctx.textAlign = 'left'; ctx.font = `800 ${W < 520 ? 12 : Math.round(Math.max(15, Math.min(34, lh * .3)))}px Nunito,sans-serif`;
-    let label = nm(id); while (label.length > 2 && ctx.measureText(label).width > lab - 14) label = label.slice(0, -2) + '…';
-    ctx.fillText(label, 16, y + lh / 2 + 5);
-    if (r && r.place) { ctx.fillStyle = r.place === 1 ? '#c62f3a' : '#5a6784'; ctx.font = `800 ${Math.round(Math.max(13, Math.min(28, lh * .24)))}px Nunito,sans-serif`; ctx.textAlign = 'right'; ctx.fillText(r.place + ':a', W - 4, y + lh / 2 + 5); }
-    if (connected(id)) { ctx.fillStyle = '#1f9d5c'; ctx.beginPath(); ctx.arc(x0 - 12, y + lh / 2, Math.max(4, lh * .08), 0, 7); ctx.fill(); }
-    deer(x0 + pos * (x1 - x0) - 4 * s, y + lh - 5, s, r ? r.ph : 0, COLORS[i % COLORS.length], i + 1, (lead && r === lead) || (r && r.place === 1));
+    const col = COLORS[i % COLORS.length], dx = x0 + pos * (x1 - x0) - 4 * s, dy = y + lh - Math.max(2, 5 * s);
+    ctx.fillStyle = col; ctx.fillRect(3, y + 3, 4, lh - 6);
+    if (connected(id)) { ctx.fillStyle = '#1f9d5c'; ctx.beginPath(); ctx.arc(10 + Math.max(3, lh * .08), y + lh / 2, Math.max(3, lh * .08), 0, 7); ctx.fill(); }
+    if (r && r.place) { ctx.fillStyle = r.place === 1 ? '#c62f3a' : '#5a6784'; ctx.font = `800 ${Math.round(Math.max(11, Math.min(28, lh * .4)))}px Nunito,sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(r.place + ':a', W - 4, y + lh / 2); ctx.textBaseline = 'alphabetic'; }
+    deer(dx, dy, s, r ? r.ph : 0, col, '', (lead && r === lead) || (r && r.place === 1));
+    // the name rides on the reindeer
+    const fs = Math.round(Math.max(11, Math.min(26, lh * .34))), ph = Math.round(fs * 1.35);
+    ctx.font = `800 ${fs}px Nunito,sans-serif`;
+    let label = nm(id); while (label.length > 3 && ctx.measureText(label).width > Math.max(90, (x1 - x0) * .3)) label = label.slice(0, -2) + '…';
+    const tw = ctx.measureText(label).width + ph * .8, cx = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, dx - 2 * s)), cy = Math.max(y + ph / 2 + 1, dy - 22 * s);
+    ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - ph / 2, tw, ph, ph / 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + 1); ctx.textBaseline = 'alphabetic';
   });
-  if (!ids.length) { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText(regPhase() ? 'Skanna QR-koden och skriv ditt namn för att vara med' : 'Lägg till deltagare och lotta heaten', W / 2, top + 50); }
+  if (!ids.length) { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText(regPhase() ? 'Skanna QR-koden och skriv ditt namn för att vara med' : 'Lägg till deltagare under Inställningar', W / 2, top + 50); }
   if (!reduce) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
 }
 let idle = 0;
@@ -350,7 +373,7 @@ function run() {
   const anyMob = ids.some(connected);
   race = { k, order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: ids.map(id => ({ id, mob: connected(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 })) };
   if (net) net.del(`rooms/${S.room}/taps/${k}`).catch(() => {});
-  $('go').disabled = true; $('undo').disabled = true; hideRes(); size(); pushState();
+  $('go').disabled = true; $('undo').disabled = true; hideRes(); mobUi(); size(); pushState();
   requestAnimationFrame(step);
 }
 function step(ts) {
@@ -388,7 +411,7 @@ function step(ts) {
 function finish() {
   const { k, order } = race;
   S.res[k] = order; S.times = S.times || {}; S.times[k] = {}; race.runners.forEach(r => { if (r.time) S.times[k][r.id] = Math.round(r.time * 10) / 10; }); save();
-  race = null; shownRes = { k, order };
+  race = null; shownRes = { k, order }; mobUi();
   showRes(k, order); render(); idle = requestAnimationFrame(idleLoop);
 }
 
@@ -412,7 +435,7 @@ function mobUi() {
     : !net ? 'Adressen ser inte ut som en Firebase-databas. Den slutar på firebasedatabase.app eller firebaseio.com.'
     : !netOk ? 'Ansluter… Kontrollera adressen och databasens regler om det dröjer.'
     : `Uppkopplad. Rumskod ${S.room}. ${n} mobiler anslutna just nu.`;
-  $('qr').hidden = !net;
+  $('qr').hidden = !net || (!!race && document.body.classList.contains('tv'));
   if (net) {
     const url = phoneUrl();
     if ($('qr-img').dataset.u !== url && window.qrcode) { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr-img').src = q.createDataURL(6, 2); $('qr-img').dataset.u = url; }
@@ -437,7 +460,7 @@ function connect() {
 }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 4 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 5 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run, need: TAPS() };
@@ -464,26 +487,27 @@ let lastConn = '';
 
 // ---------- result card ----------
 function tagText(k, i, n) {
-  if (k[0] === 'h' && S.heats.length === 1) return i < 3 ? prize('p' + (i + 1)) || (i + 1) + ':a pris' : '';
-  if (k[0] === 'h') return i === 0 ? 'Till A-finalen' : i === n - 1 ? 'Till tröstfinalen' : '';
+  if (one()) return i < 3 ? prize('p' + (i + 1)) || (i + 1) + ':a pris' : '';
+  if (k === 'q') return 'Heat ' + (heatOfRank(i) + 1);
+  if (k[0] === 'h') return i < 2 ? 'Till A-finalen' : i < 4 ? 'Till B-finalen' : 'Till C-finalen';
   if (k === 'a' && i < 3) return prize('p' + (i + 1)) || (i + 1) + ':a pris';
-  if (k === 'c' && i === 0) return prize('c') || 'Tröstpris';
+  if ((k === 'b' || k === 'c') && i === 0) return prize(k) || 'Vinnare';
   return '';
 }
 function tagFor(k, i, n) {
   const t = tagText(k, i, n); if (!t) return '';
-  const c = (k === 'a' || S.heats.length === 1) ? 'pr' : (k === 'c' || i > 0) ? 'c' : 'a';
+  const c = (one() || k === 'a' || k === 'b' || k === 'c') ? 'pr' : k === 'q' ? 'q' : i < 2 ? 'a' : i < 4 ? 'b' : 'c';
   return `<span class="t ${c}">${esc(t)}</span>`;
 }
 const tm = (k, id) => { const v = S.times && S.times[k] && S.times[k][id]; return v ? `<span class="tm">${String(v.toFixed(1)).replace('.', ',')} s</span>` : ''; };
 function showRes(k, order) {
   const n = order.length, w = nm(order[0]);
-  const ey = S.heats.length === 1 ? 'Vinnare' : k === 'a' ? 'Vinnare av A-finalen' : k === 'c' ? 'Vinnare av tröstfinalen' : stageName(k) + ' avgjort';
+  const ey = one() ? 'Vinnare' : k === 'a' ? 'Kontorets renskötare' : k === 'b' ? 'Vinnare av B-finalen' : k === 'c' ? 'Vinnare av C-finalen' : k === 'q' ? 'Kvalet avgjort, bäst seedad' : stageName(k) + ' avgjort';
   const nx = current();
   $('res').innerHTML = `<p class="ey">${ey}</p><p class="big">${esc(w)}</p>
-    <ol>${order.map((id, i) => `<li><span class="p">${i + 1}</span><span class="n">${esc(nm(id))}</span>${tagFor(k, i, n)}${tm(k, id)}</li>`).join('')}</ol>
+    <ol class="${n > 10 ? 'many' : ''}">${order.map((id, i) => `<li><span class="p">${i + 1}</span><span class="n">${esc(nm(id))}</span>${tagFor(k, i, n)}${tm(k, id)}</li>`).join('')}</ol>
     <button class="btn go" id="res-next" type="button">${nx ? 'Vidare till ' + stageName(nx).toLowerCase() : 'Visa prispallen'}</button>`;
-  $('ov').hidden = false; $('res-next').focus();
+  $('res').classList.toggle('wide', n > 10); $('ov').hidden = false; $('res-next').focus();
   $('res-next').onclick = () => { hideRes(); if (!nx) document.getElementById('h-pod').scrollIntoView({ behavior: 'smooth' }); };
 }
 function hideRes() { $('ov').hidden = true; if (shownRes) { shownRes = null; pushState(); } }
@@ -492,43 +516,47 @@ function hideRes() { $('ov').hidden = true; if (shownRes) { shownRes = null; pus
 function card(k) {
   const res = S.res[k], ids = res || field(k), cur = current() === k;
   const n = ids.length;
-  const body = !n ? `<p class="wait">${k === 'a' ? 'Vinnarna från varje heat' : 'De som kommer sist i varje heat'}</p>`
+  const body = !n ? `<p class="wait">${k === 'a' ? '1:an och 2:an från varje heat' : k === 'b' ? '3:an och 4:an från varje heat' : k === 'c' ? '5:an från varje heat' : 'Seedas efter kvalet'}</p>`
     : `<ol>${ids.map((id, i) => `<li><span class="p">${res ? i + 1 : ''}</span><span class="n">${esc(nm(id))}</span>${res ? tagFor(k, i, n) : ''}</li>`).join('')}</ol>`;
-  return `<div class="heat${cur ? ' cur' : ''}${k === 'a' ? ' fin' : ''}"><h3>${stageName(k)}<small>${res ? 'Klart' : cur ? 'På tur' : n ? n + ' renar' : ''}</small></h3>${body}</div>`;
+  return `<div class="heat${cur ? ' cur' : ''}${k === 'a' ? ' fin' : ''}${k === 'q' ? ' wide' : ''}"><h3>${stageName(k)}<small>${res ? 'Klart' : cur ? 'På tur' : n ? n + ' renar' : ''}</small></h3>${body}</div>`;
 }
 function render() {
-  const one = S.heats.length === 1, sg = single(), lbl = sg ? 'Ställ upp renarna' : 'Lotta heat';
-  $('h-prog').textContent = one ? 'Loppet' : 'Programmet';
-  $('heats').innerHTML = regPhase() ? `<p class="note" style="margin:0">${sg ? 'Renarna ställs upp' : 'Heaten lottas'} när alla har anmält sig via mobilen.</p>` : S.heats.map((_, i) => card('h' + i)).join('') + (S.out && S.out.length ? `<div class="heat"><h3>Fick inte plats<small>${S.out.length}</small></h3><ol>${S.out.map(id => `<li><span class="n">${esc(nm(id))}</span></li>`).join('')}</ol></div>` : '');
-  $('h-fin').hidden = $('finals').hidden = one || (regPhase() && sg);
-  $('finals').innerHTML = one ? '' : card('c') + card('a');
-  const k = current(), n = k ? field(k).length : 0;
-  const reg = regPhase(), joined = activePlayers().length;
-  $('now-t').textContent = reg ? 'Anmälan pågår' : k ? stageName(k) : 'Racet är klart';
-  $('now-s').textContent = reg ? `${joined} har anmält sig via mobilen. ${sg ? 'Ställ upp renarna när alla är med (alla kör i samma lopp, högst 12).' : `Lotta heaten när alla är med (${HC()} heat med upp till ${PER()} renar).`}`
-    : !S.heats.length ? 'Fyll i deltagare under Inställningar.'
-    : !k ? 'God jul! Se prispallen nedan.'
-    : one ? `${n} ${n === 1 ? 'ren' : 'renar'}. ${TAPS()} tryck till mål. Först i mål vinner.`
-    : k === 'a' ? 'Heatvinnarna gör upp om första, andra och tredje pris.'
-    : k === 'c' ? 'De som kom sist i sina heat kör om tröstpriset.'
-    : `${n} renar. Vinnaren går till A-finalen, den sista till tröstfinalen.`;
+  const sg = single(), lbl = sg ? 'Ställ upp renarna' : 'Starta kvalet', reg = regPhase(), hs = heatsArr();
+  $('h-prog').textContent = sg ? 'Loppet' : 'Programmet';
+  $('heats').innerHTML = reg || !S.pool ? `<p class="note" style="margin:0">${reg ? 'Programmet görs när alla har anmält sig via mobilen.' : 'Lägg till deltagare under Inställningar.'}</p>`
+    : (sg ? card('h0') : card('q') + hs.map((_, i) => card('h' + i)).join('')) + (S.out && S.out.length ? `<div class="heat"><h3>Fick inte plats<small>${S.out.length}</small></h3><ol>${S.out.map(id => `<li><span class="n">${esc(nm(id))}</span></li>`).join('')}</ol></div>` : '');
+  $('h-fin').hidden = $('finals').hidden = sg || reg || !S.pool;
+  $('finals').innerHTML = sg ? '' : card('c') + card('b') + card('a');
+  const k = current(), n = k ? field(k).length : 0, joined = activePlayers().length;
+  $('now-t').textContent = reg ? 'Anmälan pågår' : k ? stageName(k) : S.pool ? 'Racet är klart' : 'Renracet';
+  const A = S.res.a;
+  $('now-s').textContent = reg ? `${joined} har anmält sig via mobilen. ${sg ? 'Ställ upp renarna när alla är med.' : 'Starta kvalet när alla är med. Alla kör samtidigt.'}`
+    : !S.pool ? 'Lägg till deltagare under Inställningar.'
+    : !k ? (A ? `Kontorets renskötare är ${nm(A[0])}! God jul!` : 'God jul! Se prispallen nedan.')
+    : sg ? `${n} ${n === 1 ? 'ren' : 'renar'}. ${TAPS()} tryck till mål. Först i mål vinner.`
+    : k === 'q' ? `Alla ${n} kör samtidigt. Placeringen avgör vilket heat man hamnar i, och de bästa hamnar i olika heat.`
+    : k === 'a' ? `${n} renar gör upp om första, andra och tredje pris. Vinnaren koras till kontorets renskötare.`
+    : k === 'b' ? `${n} renar. Vinnaren får B-finalens pris.`
+    : k === 'c' ? `${n} renar. Vinnaren får C-finalens pris.`
+    : `${n} renar. 1:an och 2:an går till A-finalen, 3:an och 4:an till B-finalen, resten till C-finalen.`;
   if (k && document.body.classList.contains('tv')) $('now-s').textContent += ' Tryck mellanslag för att starta.';
-  $('draw2').hidden = !reg; $('go').hidden = reg; $('draw2').textContent = lbl; if (armed !== $('draw')) $('draw').textContent = lbl;
+  $('draw2').hidden = !reg; $('go').hidden = reg; $('draw2').textContent = sg ? 'Ställ upp renarna' : 'Stäng anmälan'; if (armed !== $('draw')) $('draw').textContent = net ? 'Stäng anmälan' : sg ? 'Ställ upp renarna' : 'Börja med kvalet';
   $('go').disabled = !k || n < 1 || !!race;
-  $('go').textContent = k === 'a' ? 'Starta A-finalen' : k === 'c' ? 'Starta tröstfinalen' : 'Starta loppet';
+  $('go').textContent = k ? 'Starta ' + (/^[A-C]-/.test(stageName(k)) ? stageName(k) : stageName(k).toLowerCase()) : 'Starta loppet';
   $('undo').disabled = !stages().some(s => S.res[s]) || !!race;
-  const a = (one ? S.res.h0 : S.res.a) || [];
-  $('podium').innerHTML = [1, 0, 2].map(i => `<div class="pod p${i + 1}"><div class="nm">${a[i] != null ? esc(nm(a[i])) : '–'}</div><div class="st">${i + 1}<div class="pr">${esc(prize('p' + (i + 1)))}</div></div></div>`).join('')
-    + (one ? '' : `<div style="grid-column:1/-1;text-align:center;font-size:14px;color:var(--muted)">Tröstpris: <b style="color:var(--ink)">${S.res.c ? esc(nm(S.res.c[0])) : '–'}</b></div>`);
+  const a = (sg ? S.res.h0 : S.res.a) || [];
+  $('podium').innerHTML = (sg ? '' : `<div style="grid-column:1/-1;text-align:center;margin-bottom:4px"><span style="font-size:13px;color:var(--muted);font-weight:700">Kontorets renskötare</span><br><b style="font-family:'Mountains of Christmas',Georgia,serif;font-size:30px;color:var(--red)">${a[0] != null ? esc(nm(a[0])) : '–'}</b></div>`)
+    + [1, 0, 2].map(i => `<div class="pod p${i + 1}"><div class="nm">${a[i] != null ? esc(nm(a[i])) : '–'}</div><div class="st">${i + 1}<div class="pr">${esc(prize('p' + (i + 1)))}</div></div></div>`).join('')
+    + (sg ? '' : ['b', 'c'].map(f => `<div style="grid-column:1/-1;text-align:center;font-size:14px;color:var(--muted)">${f.toUpperCase()}-finalen: <b style="color:var(--ink)">${S.res[f] ? esc(nm(S.res[f][0])) : '–'}</b>${prize(f) ? ' · ' + esc(prize(f)) : ''}</div>`).join(''));
   $('ex-note').hidden = !S.sample || !!net;
   $('ppl-manual').hidden = !!net; $('ppl-mob').hidden = !net; $('sec-ppl').hidden = !net;
   $('mode-tour').setAttribute('aria-pressed', !sg); $('mode-single').setAttribute('aria-pressed', sg);
-  $('tour-opts').hidden = sg; $('pzc').hidden = $('pzc-l').hidden = sg;
+  $('tour-opts').hidden = sg; ['pzb', 'pzb-l', 'pzc', 'pzc-l'].forEach(x => $(x).hidden = sg);
   const ap = activePlayers();
   if (net) $('chips').innerHTML = ap.length ? ap.map(p => `<li class="${pConnected(p.key) ? '' : 'off'}"><i></i><span>${esc(p.name)}</span><button type="button" data-k="${esc(p.key)}" aria-label="Ta bort ${esc(p.name)}">×</button></li>`).join('') : '<li style="border:0;padding:0;font-weight:400;color:var(--muted)">Ingen har anmält sig än. Skanna QR-koden.</li>';
-  const c = net ? ap.length : S.names.length, slots = sg ? 12 : HC() * PER();
-  $('ppl-note').textContent = `${c} ${net ? 'anmälda' : 'deltagare'}. ` + (c < minPlayers() ? `Det behövs minst ${minPlayers()}${sg ? '' : ` för ${HC()} heat`}.` : c > slots ? `${c - slots} får inte plats. ${sg ? 'Ett lopp rymmer 12 renar.' : 'Öka antal heat eller renar per heat.'}` : sg ? `Alla kör i samma lopp.` : `Det blir ${c % HC() ? Math.floor(c / HC()) + '–' + Math.ceil(c / HC()) : c / HC()} renar per heat.`);
-  $('plan-note').textContent = sg ? 'Alla anmälda kör i samma lopp, från 1 upp till 12 renar. De tre första får priserna.' : `${HC()} heat × ${PER()} renar = ${slots} platser. Heatvinnarna kör A-finalen och de som kom sist kör tröstfinalen.`;
+  const c = net ? ap.length : S.names.length, slots = sg ? 30 : 60, per = c / HC();
+  $('ppl-note').textContent = `${c} ${net ? 'anmälda' : 'deltagare'}. ` + (c < minPlayers() ? `Det behövs minst ${minPlayers()}.` : c > slots ? `${c - slots} får inte plats (högst ${slots}).` : sg ? 'Alla kör i samma lopp.' : `Kvalet med alla, sedan ${HC()} heat med ${Number.isInteger(per) ? per : Math.floor(per) + '–' + Math.ceil(per)} renar.`);
+  $('plan-note').textContent = sg ? 'Alla anmälda kör i samma lopp, upp till 30 renar. De tre första får priserna.' : `Kvalet: alla kör samtidigt och seedas till ${HC()} heat. I varje heat går 1:an och 2:an till A-finalen, 3:an och 4:an till B-finalen och resten till C-finalen. Med 25 deltagare och 5 heat blir det 10 renar i A, 10 i B och 5 i C.`;
   $('taps-note').textContent = `Ungefär ${Math.round(dur())} sekunder för den som trycker snabbt. Renar som ingen styr springer på ungefär samma tid.`;
   if (!race) size();
   pushState();
@@ -550,18 +578,18 @@ function doDraw(btn) {
   const go = () => { S.names = names; S.keys = ap ? ap.map(p => p.key) : null; S.sample = !ap && S.sample && names.join() === SAMPLE.join(); drawHeats(); save(); hideRes(); render(); };
   if (Object.keys(S.res).length) confirmBtn(btn, 'Säker? Resultaten nollas', go); else go();
 }
-$('draw').onclick = () => { doDraw($('draw')); if (!$('set').hidden && S.heats.length && !armed) closeSet(); };
+$('draw').onclick = () => { doDraw($('draw')); if (!$('set').hidden && S.pool && !armed) closeSet(); };
 $('draw2').onclick = () => doDraw($('draw2'));
 $('chips').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && net) { net.del(`rooms/${S.room}/players/${b.dataset.k}`).catch(() => {}); delete players[b.dataset.k]; render(); } };
-const bindPlan = () => ['hc', 'per'].forEach(k => { $(k).value = k === 'hc' ? HC() : PER(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
+const bindPlan = () => ['hc'].forEach(k => { $(k).value = HC(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
 $('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
 $('undo').onclick = () => { const done = stages().filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); };
-['p1', 'p2', 'p3', 'c'].forEach(k => { const el = $('pz' + (k === 'c' ? 'c' : k[1])); el.value = S ? S.prizes[k] : ''; });
-function bindPrizes() { ['p1', 'p2', 'p3', 'c'].forEach(k => { const el = $('pz' + (k === 'c' ? 'c' : k[1])); el.value = S.prizes[k] || ''; el.oninput = () => { S.prizes[k] = el.value.slice(0, 60); save(); render(); }; }); }
+function bindPrizes() { ['p1', 'p2', 'p3', 'b', 'c'].forEach(k => { const el = $('pz' + (k.length === 1 ? k : k[1])); el.value = S.prizes[k] || ''; el.oninput = () => { S.prizes[k] = el.value.slice(0, 60); save(); render(); }; }); }
 
 const TAPS = () => Math.min(500, Math.max(10, S.taps || 60)), dur = () => Math.max(4, TAPS() / 6), single = () => S.mode === 'single';
 S = load();
 if (!S) { S = fresh(SAMPLE.slice()); S.sample = true; drawHeats(); save(); }
+if (!S.pool) { if (S.keys) S.keys = null; else drawHeats(); save(); }
 $('taps').value = TAPS();
 $('taps').oninput = () => { const v = parseInt($('taps').value, 10); if (v >= 10) { S.taps = Math.min(500, v); save(); render(); } };
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }

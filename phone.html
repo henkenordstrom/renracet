@@ -62,7 +62,7 @@ setInterval(() => {
   if (busy || !state || !me || state.status !== 'running' || count === sent) return;
   busy = true; const c = count;
   net.put(tapPath(), c).then(() => { sent = c; }).catch(() => {}).finally(() => { busy = false; });
-}, 90);
+}, 120);
 function beat() { if (me) net.put(`rooms/${room}/players/${me.key}`, { name: me.name, j: me.j, t: { '.sv': 'timestamp' }, n: Math.random() }).catch(() => {}); }
 setInterval(beat, 4000);
 
@@ -72,8 +72,8 @@ function view() {
   $('me').innerHTML = me ? `<span class="dot${live ? ' on' : ''}"></span>${esc(me.name)}<br><button id="chg" type="button">Byt namn</button>` : `<span class="dot${live ? ' on' : ''}"></span>${live ? 'Ansluten' : 'Ansluter…'}`;
   const chg = $('chg'); if (chg) chg.onclick = () => { editing = true; view(); };
   if (!me || editing) { joinView(); return; }
-  if (!state || state.status === 'reg') { set(`<div class="msg"><b>Du är anmäld!</b><span>Vänta tills heaten lottas på tv:n. Håll sidan öppen.</span></div>`); return; }
-  if (myId() < 0) { set(`<div class="msg"><b>Heaten är redan lottade</b><span>Du kom med efter lottningen. Säg till den som sköter tv:n, så kan hen lotta om.</span></div>`); return; }
+  if (!state || state.status === 'reg') { set(`<div class="msg"><b>Du är anmäld!</b><span>Vänta tills anmälan stängs och kvalet börjar. Håll sidan öppen.</span></div>`); return; }
+  if (myId() < 0) { set(`<div class="msg"><b>Anmälan är stängd</b><span>Du anmälde dig efter att racet började. Säg till den som sköter tv:n, så kan hen öppna anmälan igen med Börja om.</span></div>`); return; }
   const lab = esc(state.label || '');
   if (state.status === 'finished') { set(`<div class="msg"><b>Racet är slut</b><span>God jul och tack för i kväll!</span></div>`); return; }
   if (!inRace()) {
@@ -122,7 +122,7 @@ function joinView() {
   };
 }
 net.listen(`rooms/${room}/meta`, d => {
-  if (d && d.v && d.v !== 4) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 5) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   names = d && d.names ? arr(d.names).map(String) : [];
   keys = d && d.keys ? arr(d.keys).map(String) : [];
   view();
