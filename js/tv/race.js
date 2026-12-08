@@ -3,11 +3,12 @@
 const cv = $('cv'), fig = $('fig'), ctx = cv.getContext('2d');
 let W = 0, H = 0, race = null, flakes = [];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lowfx = () => !!S.lowfx, TS = () => S.tscale || 1;
 function lanesNow() { if (race) return race.runners.length; const k = current(), lastK = stages().filter(x => S.res[x]).pop(); return Math.max(2, (k ? field(k) : lastK ? S.res[lastK] : []).length || 4); }
 function size() {
   const n = lanesNow(), w = fig.clientWidth;
   const tv = document.body.classList.contains('tv');
-  const lh = w < 520 ? 38 : 50, qrOn = net && !(tv && race), h = tv ? Math.max(360, innerHeight - fig.getBoundingClientRect().top - (qrOn ? 230 : 120)) : Math.max(400, Math.min(TOP(n) + n * lh + 16, Math.max(400, innerHeight - 170)));
+  const lh = w < 520 ? 38 : 50, qrOn = net && !(tv && race), h = tv ? Math.max(360, innerHeight - fig.getBoundingClientRect().top - (qrOn ? (document.body.classList.contains('reg') ? Math.min(innerHeight * .32, 340) + 60 : 230) : 120)) : Math.max(400, Math.min(TOP(n) + n * lh + 16, Math.max(400, innerHeight - 170)));
   fig.style.height = h + 'px';
   const dpr = devicePixelRatio || 1;
   W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -20,7 +21,7 @@ function size() {
 const TOP = n => n > 10 ? 60 : 92;
 function geo(n) {
   const tv = document.body.classList.contains('tv'), top = TOP(n), lh = Math.min(tv ? 220 : 70, (H - top - 16) / n), s = lh / 52;
-  return { top, lh, x0: 14 + 26 * s, x1: W - (W < 520 ? 30 : 60), lab: 12 };
+  return { top, lh, x0: 14 + 26 * s, x1: W - (W < 520 ? 30 : tv ? 64 + 40 * TS() : 60), lab: 12 };
 }
 function bg(n, t) {
   const g = ctx.createLinearGradient(0, 0, 0, 100);
@@ -41,6 +42,8 @@ function bg(n, t) {
   for (let i = 0; i < 30; i++) ctx.fillRect((i * 137.5) % W, (i * 53) % 60 + 4, 1.4, 1.4);
   // snowy hills and firs
   const T = TOP(n);
+  ctx.fillStyle = '#c9d7ea'; ctx.beginPath(); ctx.moveTo(0, T); for (let x = 0; x <= W; x += 40) ctx.lineTo(x, T - 20 - Math.sin(x / 90 + 1) * 6); ctx.lineTo(W, T); ctx.fill();
+  ctx.save(); ctx.globalAlpha = .55; for (let x = 30; x < W; x += 34) tree(x, T - 14, 8 + ((x * 3) % 6)); ctx.restore();
   ctx.fillStyle = '#dfe9f5'; ctx.beginPath(); ctx.moveTo(0, T);
   for (let x = 0; x <= W; x += 30) ctx.lineTo(x, T - 12 - Math.sin(x / 140) * 8);
   ctx.lineTo(W, T); ctx.fill();
@@ -49,6 +52,7 @@ function bg(n, t) {
   for (let i = 0; i < n; i++) {
     const y = top + i * lh;
     ctx.fillStyle = i % 2 ? '#e8eff8' : '#f6f9fd'; ctx.fillRect(0, y, W, lh);
+    if (!lowfx() && lh > 14) { ctx.fillStyle = 'rgba(160,185,215,.18)'; ctx.fillRect(0, y + lh - 4, W, 4); }
     ctx.strokeStyle = '#c3d1e3'; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(x0, y + lh); ctx.lineTo(W, y + lh); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.fillStyle = '#dfe9f5'; ctx.fillRect(0, top + n * lh, W, H - top - n * lh);
@@ -89,29 +93,67 @@ function deer(x, y, s, ph, col, num, lead) {
 }
 function paint(t) {
   if (!W) return;
+  // camera: a gentle zoom towards the finish when the two leaders are neck and neck
+  let zt = 1;
+  if (race && race.status === 'running' && !race.order.length && !lowfx() && race.runners.length > 1) {
+    const [a, b] = race.runners.slice().sort((x, y) => y.pos - x.pos);
+    if (a.pos > .78 && a.pos - b.pos < .035) zt = 1.16;
+  }
+  if (race) race.z = (race.z || 1) + (zt - (race.z || 1)) * .05;
+  const z = race ? race.z : 1;
+  ctx.save();
+  if (z > 1.002) { const g0 = geo(lanesNow()), fx = g0.x1 - (g0.x1 - g0.x0) * .12, fy = H * .58; ctx.translate(fx, fy); ctx.scale(z, z); ctx.translate(-fx, -fy); }
   const k = current(), lastK = stages().filter(x => S.res[x]).pop(), ids = race ? race.runners.map(r => r.id) : regPhase() ? [] : k ? field(k) : lastK ? S.res[lastK] : [];
   const n = Math.max(2, ids.length || 4);
   bg(n, t);
   const { top, lh, x0, x1, lab } = geo(n), s = lh / 52;
   const lead = race && race.status === 'running' && !race.order.length ? race.runners.reduce((a, b) => b.pos > a.pos ? b : a) : null;
   ids.forEach((id, i) => {
-    const y = top + i * lh, r = race ? race.runners[i] : null, pos = r ? Math.min(r.pos, 1.04) : 0;
+    const y = top + i * lh, r = race ? race.runners[i] : null, pos = r ? Math.min(r.pos, 1.01) : 0;
     const col = COLORS[i % COLORS.length], dx = x0 + pos * (x1 - x0) - 4 * s, dy = y + lh - Math.max(2, 5 * s);
     ctx.fillStyle = col; ctx.fillRect(3, y + 3, 4, lh - 6);
     if (connected(id)) { ctx.fillStyle = '#1f9d5c'; ctx.beginPath(); ctx.arc(10 + Math.max(3, lh * .08), y + lh / 2, Math.max(3, lh * .08), 0, 7); ctx.fill(); }
-    if (r && r.place) { ctx.fillStyle = r.place === 1 ? '#c62f3a' : '#5a6784'; ctx.font = `800 ${Math.round(Math.max(11, Math.min(28, lh * .4)))}px Nunito,sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(r.place + ':a', W - 4, y + lh / 2); ctx.textBaseline = 'alphabetic'; }
+    if (r && !lowfx() && pos > .01) { ctx.save(); ctx.strokeStyle = 'rgba(110,135,170,.32)'; ctx.lineWidth = Math.max(1.2, 1.8 * s); ctx.setLineDash([2 * s, 11 * s]); ctx.beginPath(); ctx.moveTo(x0, dy - 1); ctx.lineTo(dx - 16 * s, dy - 1); ctx.moveTo(x0 + 6 * s, dy + 2 * s); ctx.lineTo(dx - 16 * s, dy + 2 * s); ctx.stroke(); ctx.restore(); }
     deer(dx, dy, s, r ? r.ph : 0, col, '', (lead && r === lead) || (r && r.place === 1));
+    if (r && lead && r === lead) leadMark(dx, dy, s, lh);
     // the name rides on the reindeer
-    const fs = Math.round(Math.max(10, Math.min(19, lh * .24))), ph = Math.round(fs * 1.4);
+    const fs = Math.round(Math.max(10, Math.min(19 * TS(), lh * .24 * TS()))), ph = Math.round(fs * 1.4);
     ctx.font = `800 ${fs}px Nunito,sans-serif`;
     let label = nm(id); while (label.length > 3 && ctx.measureText(label).width > Math.max(90, (x1 - x0) * .3)) label = label.slice(0, -2) + '…';
     const tw = ctx.measureText(label).width + ph * .8, cx = Math.max(tw / 2 + 14, dx - 22 * s - tw / 2 - 2), cy = Math.max(y + ph / 2 + 1, dy - 18 * s);
     ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - ph / 2, tw, ph, ph / 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + 1); ctx.textBaseline = 'alphabetic';
+    // placement last so it sits on top of a reindeer that ran past the line
+    if (r && r.place) { ctx.font = `800 ${Math.round(Math.max(11, Math.min(28 * TS(), lh * .4 * TS())))}px Nunito,sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.strokeText(r.place + ':a', W - 6, y + lh / 2); ctx.fillStyle = r.place === 1 ? '#c62f3a' : '#14213d'; ctx.fillText(r.place + ':a', W - 6, y + lh / 2); ctx.textBaseline = 'alphabetic'; }
   });
   if (!ids.length) { if (regPhase()) drawReg(top); else { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText('Lägg till deltagare under Inställningar', W / 2, top + 50); } }
-  if (!reduce) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
+  ctx.restore();
+  if (!reduce && !lowfx()) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
+  if (race && race.photo) photoFinish();
+}
+// a gold star over the leader and how many steps ahead of the second they are
+function leadMark(dx, dy, s, lh) {
+  const x = dx + 6 * s, y = dy - 60 * s, R = Math.max(6, 8 * s);
+  ctx.save(); if (!lowfx()) { ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 14; }
+  ctx.fillStyle = '#ffd166'; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? R * .45 : R, a = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(x + Math.cos(a) * r, Math.max(R + 2, y) + Math.sin(a) * r); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  const rs = race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos);
+  if (rs.length > 1) {
+    const g = Math.round((rs[0].pos - rs[1].pos) * need());
+    if (g >= 1) { const f = Math.round(Math.max(11, Math.min(18 * TS(), lh * .26 * TS()))); ctx.font = `800 ${f}px Nunito,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#14213d'; const tx = `+${g} steg`, ty = Math.max(R + 2, y); ctx.strokeText(tx, x + R + 4, ty); ctx.fillStyle = '#ffd166'; ctx.fillText(tx, x + R + 4, ty); ctx.textBaseline = 'alphabetic'; }
+  }
+}
+// photo finish: a flash and a banner with the winner when the first reindeer crosses the line
+function photoFinish() {
+  const el = performance.now() - race.photo; if (el > 1800) return;
+  if (el < 260 && !lowfx()) { ctx.fillStyle = `rgba(255,255,255,${(1 - el / 260) * .8})`; ctx.fillRect(0, 0, W, H); }
+  const a = el > 1300 ? 1 - (el - 1300) / 500 : 1, f = Math.round(Math.min(44, H * .07) * TS());
+  ctx.save(); ctx.globalAlpha = a; ctx.font = `800 ${f}px Nunito,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tx = `📸 MÅLFOTO: ${nm(race.order[0])}`, w = ctx.measureText(tx).width + f * 1.4;
+  ctx.fillStyle = 'rgba(11,22,48,.85)'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, 14, w, f * 1.7, f * .85); ctx.fill();
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(tx, W / 2, 14 + f * .87); ctx.restore();
 }
 let idle = 0;
 // the sign-up list, drawn on the track so that it shows in big-screen mode too
@@ -120,7 +162,7 @@ function drawReg(top) {
   ctx.textAlign = 'center'; ctx.fillStyle = '#14213d'; ctx.font = `800 ${Math.round(Math.min(32, Math.max(18, H / 20)))}px Nunito,sans-serif`;
   ctx.fillText(ap.length ? `${ap.length} anmälda` : 'Skanna QR-koden och skriv ditt namn för att vara med', W / 2, top + 36);
   if (!ap.length) return;
-  const fs = Math.round(Math.min(24, Math.max(13, H / 28))), rh = fs * 1.55, rows = Math.max(1, Math.floor((area - 56) / rh)), cols = Math.ceil(ap.length / rows), cw = Math.min(300, (W - 40) / cols), x0 = (W - cw * cols) / 2;
+  const fs = Math.round(Math.min(24 * TS(), Math.max(13, H / 28 * TS()))), rh = fs * 1.55, rows = Math.max(1, Math.floor((area - 56) / rh)), cols = Math.ceil(ap.length / rows), cw = Math.min(300, (W - 40) / cols), x0 = (W - cw * cols) / 2;
   ctx.font = `700 ${fs}px Nunito,sans-serif`; ctx.textAlign = 'left';
   ap.forEach((p, i) => {
     const x = x0 + Math.floor(i / rows) * cw + 22, y = top + 58 + (i % rows) * rh + fs;
@@ -157,8 +199,12 @@ function run() {
   $('go').disabled = true; $('undo').disabled = true; $('stop').hidden = false; $('redo').hidden = true; $('final-btn').hidden = true; hideRes(); mobUi(); size(); pushState();
   requestAnimationFrame(step);
 }
+// frames per second during races, shown under Ljud och bild
+let fpsN = 0, fpsT = 0;
+function fpsTick(ts) { if (!fpsT) fpsT = ts; fpsN++; if (ts - fpsT > 2000) { const f = Math.round(fpsN * 1000 / (ts - fpsT)); fpsN = 0; fpsT = ts; window.renFps = f; const e = $('fps-note'); if (e) e.textContent = `Senaste loppet gick i ${f} bilder per sekund${f < 40 ? '. Prova Färre effekter.' : '.'}`; } }
 function step(ts) {
   if (!race) return; // stopped
+  fpsTick(ts);
   if (race.status === 'countdown') {
     if (!race.cd0) race.cd0 = ts;
     const left = race.beatAt ? (race.beatAt - net.now()) / 1000 : 3 - (ts - race.cd0) / 1000;
@@ -183,7 +229,7 @@ function step(ts) {
     if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; r.time = t; }
   });
   flakes.forEach(f => { f.y += f.v * dt; if (f.y > 1) { f.y = 0; f.x = Math.random(); } });
-  if (race.order.length && !race.tFirst) race.tFirst = t;
+  if (race.order.length && !race.tFirst) { race.tFirst = t; race.photo = performance.now(); }
   if (race.order.length < race.runners.length && ((race.tFirst && t - race.tFirst > Math.max(8, dur() * 1.5)) || t > Math.max(90, dur() * 8))) {
     race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
   }

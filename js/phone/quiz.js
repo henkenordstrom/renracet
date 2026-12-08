@@ -50,7 +50,7 @@ function quizSetup(running) {
     const b = e.target.closest('button[data-v]'); if (!b) return; e.preventDefault(); unlock();
     if (!state || state.status !== 'running' || myDone() || performance.now() < mCool) return;
     const fb = $('fb');
-    if (b.dataset.v === mQ.ans) { count += 4; if (fb) { fb.textContent = 'Rätt!'; fb.className = 'fb good'; } if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) {} newQ(); mPaint(true); }
+    if (b.dataset.v === mQ.ans) { count += 4; ding(true); if (fb) { fb.textContent = 'Rätt!'; fb.className = 'fb good'; } if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) {} newQ(); mPaint(true); }
     else { b.classList.add('wrong'); mCool = performance.now() + 1000; if (fb) { fb.textContent = `Fel, ${mQ.wrong}`; fb.className = 'fb bad'; } setTimeout(() => { newQ(); mPaint(state && state.status === 'running'); }, 1000); }
     prog();
   });

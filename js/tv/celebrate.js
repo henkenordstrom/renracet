@@ -34,7 +34,7 @@ let confAF = 0;
 function confetti(big) {
   const cv = $('confetti'), c = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const cols = ['#c62f3a', '#e9b43c', '#1f6b4c', '#ffffff', '#e63946', '#2a9d58', '#ffd166'], P = [], n = big ? 320 : 180;
+  const cols = ['#c62f3a', '#e9b43c', '#1f6b4c', '#ffffff', '#e63946', '#2a9d58', '#ffd166'], P = [], n = (big ? 320 : 180) * (S.lowfx ? .4 : 1);
   const add = (x, y, vx, vy) => { const r = Math.random(); P.push({ x, y, vx, vy, a: Math.random() * 6.3, va: (Math.random() - .5) * .3, s: 7 + Math.random() * 9, c: cols[Math.random() * cols.length | 0], k: r < .12 ? 'star' : r < .22 ? 'flake' : 'paper', w: Math.random() * 6.3 }); };
   for (let i = 0; i < n * .6; i++) { const l = i % 2; add(l ? W + 10 : -10, H * .85, (l ? -1 : 1) * (6 + Math.random() * 12), -(12 + Math.random() * 14)); }
   let rain = n * .4;

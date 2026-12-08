@@ -53,7 +53,7 @@ function drawSetup(running) {
     const fb = $('fb'), q = dPath.length > 4 ? likeness(dPath, PATTERNS[dIdx][1]) : 0;
     let pts = 0, txt, cls;
     if (q >= .9) { pts = 6; txt = 'Perfekt!'; cls = 'good'; } else if (q >= .72) { pts = 5; txt = 'Snyggt!'; cls = 'good'; } else { txt = `Försök igen (${Math.round(q * 100)} % likt)`; cls = 'bad'; dCool = performance.now() + 400; }
-    if (pts) { count += pts; nextPattern(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} }
+    if (pts) { count += pts; ding(true); nextPattern(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} }
     dPath = []; if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; } dPaint(); prog();
   };
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);

@@ -37,3 +37,13 @@ function beatTap() {
   if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
   prog();
 }
+// a small sleigh-bell ding on every step, can be muted with the bell button at the top
+let sndOn = true; try { sndOn = localStorage.getItem('renracet-snd') !== '0'; } catch (e) {}
+const sndBtn = () => { $('snd').textContent = sndOn ? '🔔' : '🔕'; };
+$('snd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('renracet-snd', sndOn ? '1' : '0'); } catch (e) {} sndBtn(); unlock(); };
+sndBtn();
+function ding(big) {
+  if (!sndOn || !ac || ac.state !== 'running') return;
+  const t = ac.currentTime, f = [1318.5, 1568, 1760, 2093][Math.floor(Math.random() * 4)];
+  [1, 2.76].forEach((m, k) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime((big ? .14 : .07) / (k + 1), t); g.gain.exponentialRampToValueAtTime(.0005, t + (big ? .5 : .22)); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .55); });
+}

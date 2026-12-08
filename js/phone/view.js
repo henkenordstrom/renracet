@@ -80,7 +80,7 @@ function setView(html, isTap) {
       b.classList.add('down');
       if (beatMode()) { beatTap(); return; }
       if (zoneMode()) { zoneTap(); return; }
-      count++; prog();
+      count++; ding(); prog();
       if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('down')));

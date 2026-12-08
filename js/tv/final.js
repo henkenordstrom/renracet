@@ -29,13 +29,13 @@ function showFinal(celebrateIt) {
   const row = r => sg ? `<tr><td>${r.rank}</td><td>${esc(nm(r.id))}</td><td>${r.best ? sec(r.best.t) : '–'}</td></tr>`
     : `<tr><td>${r.rank}</td><td><b>${esc(nm(r.id))}</b></td><td>${r.f ? r.f.toUpperCase() + ' ' + ord(r.fp) : '–'}</td><td>${r.h >= 0 && r.hp ? `Heat ${r.h + 1}: ${ord(r.hp)}` : '–'}</td><td>${r.q ? ord(r.q) : '–'}</td><td>${r.best ? sec(r.best.t) : '–'}</td></tr>`;
   const half = rows.length > 12 ? Math.ceil(rows.length / 2) : rows.length, parts = [rows.slice(0, half), rows.slice(half)].filter(x => x.length);
-  $('res').innerHTML = `<p class="ey">${sg ? 'Slutresultat' : 'Kontorets renskötare'}</p><p class="big">${a[0] != null ? esc(nm(a[0])) : '–'}</p>
+  $('res').innerHTML = `<p class="ey">${sg ? 'Slutresultat' : 'Kontorets renskötare ' + new Date().getFullYear()}</p><p class="crown">👑</p><p class="big">${a[0] != null ? esc(nm(a[0])) : '–'}</p>
     <div class="pods">${[1, 0, 2].map(i => `<div class="pod p${i + 1}"><div class="nm">${a[i] != null ? esc(nm(a[i])) : '–'}</div><div class="st">${i + 1}</div></div>`).join('')}</div>
     ${sg || !['b', 'c'].some(f => S.res[f]) ? '' : `<div class="fside">${['b', 'c'].filter(f => S.res[f]).map(f => `<span>Vinnare ${f.toUpperCase()}-finalen: ${esc(nm(S.res[f][0]))}</span>`).join('')}</div>`}
     <div class="facts">${facts}</div>
     <div class="tbl">${parts.map(p => `<table><thead>${head}</thead><tbody>${p.map(row).join('')}</tbody></table>`).join('')}</div>
     <div class="ctl" style="justify-content:center;margin-top:12px"><button class="btn go" id="res-close" type="button">Stäng</button></div>`;
-  $('res').classList.add('wide', 'final'); $('ov').hidden = false; $('res-close').focus();
+  $('res').classList.add('wide', 'final'); $('ov').classList.add('gala'); $('ov').hidden = false; $('res-close').focus({ preventScroll: true }); $('res').scrollTop = 0;
   $('res-close').onclick = hideRes;
   if (celebrateIt) { fanfare(true); confetti(true); musHold = Date.now() + 4500; }
 }

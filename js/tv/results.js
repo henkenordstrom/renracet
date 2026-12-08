@@ -16,13 +16,15 @@ function tagFor(k, i, n) {
 const tm = (k, id) => { const v = S.times && S.times[k] && S.times[k][id]; return v ? `<span class="tm">${String(v.toFixed(1)).replace('.', ',')} s</span>` : ''; };
 function showRes(k, order) {
   const n = order.length, w = nm(order[0]);
-  const ey = one() ? 'Vinnare' : k === 'a' ? 'Kontorets renskötare' : k === 'b' ? 'Vinnare av B-finalen' : k === 'c' ? 'Vinnare av C-finalen' : k === 'q' ? 'Kvalet avgjort, bäst seedad' : stageName(k) + ' avgjort';
+  const ey = one() ? 'Vinnare' : k === 'a' ? 'Kontorets renskötare ' + new Date().getFullYear() : k === 'b' ? 'Vinnare av B-finalen' : k === 'c' ? 'Vinnare av C-finalen' : k === 'q' ? 'Kvalet avgjort, bäst seedad' : stageName(k) + ' avgjort';
   const nx = current();
   $('res').innerHTML = `<p class="ey">${ey}</p><p class="big">${esc(w)}</p>
     <ol class="${n > 10 ? 'many' : ''}">${order.map((id, i) => `<li><span class="p">${i + 1}</span><span class="n">${esc(nm(id))}</span>${tagFor(k, i, n)}${tm(k, id)}</li>`).join('')}</ol>
     <div class="ctl" style="justify-content:center"><button class="btn" id="res-redo" type="button">Kör om loppet</button><button class="btn go" id="res-next" type="button">${nx ? 'Vidare till ' + (/^[A-C]-/.test(stageName(nx)) ? stageName(nx) : stageName(nx).toLowerCase()) : 'Visa slutresultatet'}</button></div>`;
-  $('res').classList.toggle('wide', n > 10); $('ov').hidden = false; $('res-next').focus();
+  const gala = k === 'a' || one();
+  if (gala) $('res').querySelector('.big').insertAdjacentHTML('beforebegin', '<p class="crown">👑</p>');
+  $('res').classList.toggle('wide', n > 10); $('ov').classList.toggle('gala', gala); $('ov').hidden = false; $('res-next').focus({ preventScroll: true }); $('res').scrollTop = 0;
   $('res-next').onclick = () => { hideRes(); if (!nx) showFinal(true); };
   $('res-redo').onclick = redo;
 }
-function hideRes() { $('ov').hidden = true; $('res').classList.remove('final'); if (shownRes) { shownRes = null; pushState(); } }
+function hideRes() { $('ov').hidden = true; $('ov').classList.remove('gala'); $('res').classList.remove('final'); if (shownRes) { shownRes = null; pushState(); } }

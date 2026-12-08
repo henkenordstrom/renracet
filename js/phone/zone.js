@@ -25,7 +25,7 @@ function zoneTap() {
   if (d <= ZW.c) { pts = 4; txt = 'Mitt i prick!'; cls = 'good'; } else if (d <= ZW.g) { pts = 3; txt = 'Grönt!'; cls = 'good'; } else if (d <= ZW.y) { pts = 1; txt = 'Nästan'; cls = 'ok'; } else { txt = 'Miss!'; cls = 'bad'; }
   zCool = now + (pts ? 150 : 600);
   if (pts) { zc = .2 + Math.random() * .6; zoneDraw(); }
-  count += pts;
+  count += pts; if (pts) ding(pts >= 3);
   if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
   prog();
 }

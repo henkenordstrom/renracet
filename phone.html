@@ -14,12 +14,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 22;
+const VERSION = 23;
 document.write(`<link rel="stylesheet" href="css/phone.css?v=${VERSION}">`);
 </script>
 </head>
 <body>
-<div class="top"><h1>Renracet</h1><button class="fs" id="fs" type="button">⛶ Helskärm</button><div class="me" id="me"></div></div>
+<div class="top"><h1>Renracet</h1><button class="fs" id="fs" type="button">⛶ Helskärm</button><button class="fs" id="snd" type="button" aria-label="Ljud av eller på">🔔</button><div class="me" id="me"></div></div>
 <div id="fsh"></div>
 <main id="main"><div class="msg"><b>Ansluter…</b></div></main>
 <div id="adm"></div>

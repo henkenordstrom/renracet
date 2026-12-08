@@ -29,6 +29,7 @@ function render() {
   if (k && !race && document.body.classList.contains('tv')) $('now-s').textContent += ' Tryck mellanslag för att starta.';
   if (k && !reg && !sg && S.pool) $('now-s').textContent += ` Styrning: ${CTRLS[CTRL(k)].toLowerCase()}.`;
   const fin = finished();
+  document.body.classList.toggle('reg', reg); document.documentElement.style.setProperty('--ts', TS());
   $('warm').hidden = !net || !!race || fin; $('warm').textContent = warm ? 'Avsluta uppvärmning' : 'Uppvärmning';
   if (warm) { $('now-t').textContent = 'Uppvärmning'; $('now-s').textContent = `Alla övar ${CTRLS[warm.ctrl].toLowerCase()} på mobilen, 12 steg. Det räknas inte. Uppvärmningen slutar när du startar loppet.`; }
   $('stop').hidden = !race; $('redo').hidden = !!race || !stages().some(s => S.res[s]); $('final-btn').hidden = !fin || !!race; $('sec-pod').hidden = !fin;

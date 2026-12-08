@@ -10,7 +10,7 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | Fil | Ansvar |
 |---|---|
 | `js/tv/state.js` | `S` (inställningar, sparas i localStorage), kval → heat → finaler, seedning, `current()`, `field()` |
-| `js/tv/race.js` | Canvas-banan, renarna, anmälda på banan, nedräkning, `run()` / `step()` / `finish()`, `stopRace()`, `redo()` |
+| `js/tv/race.js` | Canvas-banan, renarna, anmälda på banan, nedräkning, `run()` / `step()` / `finish()`, `stopRace()`, `redo()`. Effekter: kamerazoom (`race.z`), hovspår, `leadMark()` (stjärna + "+N steg"), `photoFinish()`. `lowfx()` = inställningen Färre effekter, `TS()` = textstorlek. `window.renFps` mäter bildfrekvensen |
 | `js/tv/beat.js` | Tryck i takt: trummor och blinkande ram på TV:n, synkat med `net.now()` |
 | `js/tv/celebrate.js` | `audio()`, fanfar och konfetti efter loppet |
 | `js/tv/music.js` | Bakgrundsmusik (mp3 i IndexedDB), tonas ner under lopp och fanfar |
@@ -29,7 +29,7 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | `js/phone/screen.js` | Helskärm, tänd skärm, varning innan man lämnar |
 | `js/phone/admin.js` | Adminpanelen och signerade kommandon till TV:n |
 | `js/phone/view.js` | Vad som visas: väntan, knappen, placering, steg kvar (`view()`, `prog()`) |
-| `js/phone/beat.js` | Styrsättet Tryck i takt |
+| `js/phone/beat.js` | Styrsättet Tryck i takt, plus bjällerljudet `ding()` och 🔔-knappen (`sndOn`) |
 | `js/phone/zone.js` | Styrsättet Träffa gröna zonen |
 | `js/phone/draw.js` | Styrsättet Rita mönster (mönsterlista `PATTERNS`, likhet i `likeness`) |
 | `js/phone/quiz.js` | Frågestyrsätten Räkna rätt, Färgfällan och Ordpusslet (generatorer i `QUIZ`, ordlista i `WORDS`) |
@@ -44,7 +44,7 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 
 ## Så gör du en ändring
 1. Ändra i rätt fil.
-2. Kör `tests/run.sh` (eller `tests/run.sh <del av testnamn>`). Alla ska bli `OK`.
+2. Kör `tests/run.sh` (eller `tests/run.sh <del av testnamn>`). Alla ska bli `OK`. `hela-kvallen` kör en hel kväll med 25 mobiler (3 riktiga sidor + 22 simulerade) och kontrollerar bildfrekvensen.
 3. Kör `tools/bump.sh` så att versionen höjs i både `index.html` och `phone.html`. Annars kan TV:n och mobilerna köra gamla filer från cachen, och mobilerna laddar om sig själva när TV:ns version skiljer sig.
 4. Committa och pusha till `main`. GitHub Pages uppdateras inom några minuter.
 

@@ -68,6 +68,8 @@ addEventListener('keydown', e => {
 });
 $('names').value = S.names.join('\n');
 bindPlan(); musInit();
+$('tscale').value = String(S.tscale || 1); $('tscale').onchange = () => { S.tscale = +$('tscale').value; save(); render(); size(); };
+$('lowfx').checked = !!S.lowfx; $('lowfx').onchange = () => { S.lowfx = $('lowfx').checked; save(); size(); };
 $('db').value = S.db || '';
 $('db-go').onclick = () => { S.db = $('db').value.trim(); save(); connect(); };
 $('room-new').onclick = () => { S.room = ''; S.keys = null; S.res = {}; save(); connect(); };

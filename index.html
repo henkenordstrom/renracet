@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 22;
+const VERSION = 23;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -59,7 +59,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
     <div class="tabs" role="tablist" aria-label="Inställningar">
       <button type="button" role="tab" data-tab="fmt" aria-selected="true">Upplägg</button>
       <button type="button" role="tab" data-tab="ctrl" aria-selected="false">Styrning</button>
-      <button type="button" role="tab" data-tab="snd" aria-selected="false">Musik och ljud</button>
+      <button type="button" role="tab" data-tab="snd" aria-selected="false">Ljud och bild</button>
       <button type="button" role="tab" data-tab="mob" aria-selected="false">Mobiler</button>
       <button type="button" role="tab" data-tab="ppl" aria-selected="false">Deltagare</button>
     </div>
@@ -93,7 +93,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
       <div class="pz" id="adelay-w" style="margin-top:8px"><label for="adelay">Ljudfördröjning på TV:n (ms)</label><input id="adelay" type="number" min="0" max="600" step="10" inputmode="numeric"></div>
       <p class="note" id="adelay-n">Gäller Tryck i takt. Om trummorna på TV:n låter efter att mobilerna vibrerar eller blinkar, öka värdet tills de slår samtidigt. Börja med 0.</p>
     </section>
-    <section data-panel="snd" aria-label="Musik och ljud" hidden>
+    <section data-panel="snd" aria-label="Ljud och bild" hidden>
       <h3>Bakgrundsmusik</h3>
       <p class="note" style="margin-top:0">Spelas mellan loppen och tystnar mjukt när ett lopp startar. Filen sparas i den här webbläsaren.</p>
       <div class="ctl"><label class="btn" for="mus-file" style="cursor:pointer">Välj mp3-fil…</label><input id="mus-file" type="file" accept="audio/*,.mp3" hidden><button class="btn" id="mus-test" type="button">Spela / pausa</button><button class="btn warn" id="mus-del" type="button">Ta bort</button></div>
@@ -102,6 +102,11 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
       <label for="mus-vol" style="display:block;margin-top:10px;font-weight:700">Volym</label><input id="mus-vol" type="range" min="0" max="100" step="5" style="width:100%">
       <h3 style="margin-top:16px">Ljudeffekter</h3>
       <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="snd"> Fanfar med ljud när loppet är klart</label>
+      <h3 style="margin-top:16px">Bild</h3>
+      <label for="tscale" style="display:block;font-weight:700">Textstorlek på TV:n</label>
+      <select id="tscale" style="font:inherit;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)"><option value="1">Normal</option><option value="1.25">Stor</option><option value="1.5">Extra stor</option></select>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="lowfx"> Färre effekter (för en långsam dator)</label>
+      <p class="note" id="fps-note"></p>
     </section>
     <section data-panel="mob" aria-label="Mobiler" hidden>
       <h3>Firebase</h3>

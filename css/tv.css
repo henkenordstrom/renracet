@@ -110,3 +110,24 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
 .final th,.final td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
 .final th{color:var(--muted);font-size:.85em}
 .final .tbl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:0 28px}
+/* storbild: mörk julnatt, stor text som går att läsa på avstånd */
+body.tv{--bg:#0b1630;--card:#13224a;--ink:#f4f7fc;--muted:#b4c3e2;--line:#2c4178;background:radial-gradient(ellipse at 50% -10%,#1d3a72,#0b1630 60%)}
+body.tv .now b{font-size:calc(34px * var(--ts,1))}body.tv .now span{font-size:calc(20px * var(--ts,1))}
+body.tv .res{font-size:calc(clamp(17px,2.4vh,26px) * var(--ts,1))}
+.btn.go{box-shadow:0 0 0 0 rgba(198,47,58,.5),0 6px 18px rgba(198,47,58,.35)}
+.btn.go:not(:disabled){animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 22px 4px rgba(233,180,60,.55),0 6px 18px rgba(198,47,58,.35)}}
+/* startbild: stor QR-kod medan anmälan pågår */
+body.reg .qr img{width:200px;height:200px}body.reg .qr b{font-size:34px}
+body.tv.reg .qr img{width:min(32vh,340px);height:min(32vh,340px)}body.tv.reg .qr span{font-size:28px}body.tv.reg .qr b{font-size:46px}
+/* prisscen för kontorets renskötare */
+.ov.gala::before{content:"";position:fixed;inset:-60%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(233,180,60,.16) 0 9deg,transparent 9deg 18deg);animation:spin 40s linear infinite;pointer-events:none}
+.ov.gala .res{position:relative;border-width:4px;box-shadow:0 0 70px rgba(233,180,60,.55),0 20px 50px rgba(0,0,0,.45)}
+.res .crown{margin:0;font-size:clamp(36px,7vh,80px);line-height:1;animation:bob 1.6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes bob{50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.ov.gala::before,.res .crown,.btn.go{animation:none}}
+.final .facts div{background:rgba(255,255,255,.06);color:var(--ink)}
+.res.final .crown{font-size:clamp(28px,5vh,56px)}
+.res.final .big{font-size:clamp(40px,8vh,96px)}
+.final .p1 .st{height:78px}.final .p2 .st{height:60px}.final .p3 .st{height:46px}
+.ov.gala .res .ey{color:var(--gold)}
