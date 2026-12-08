@@ -81,11 +81,11 @@ function setView(html, isTap) {
   const b = $('tap');
   if (b) {
     b.addEventListener('pointerdown', e => {
-      e.preventDefault(); unlock(); if (b.disabled || myDone()) return;
+      e.preventDefault(); if (b.disabled || myDone()) return;
       b.classList.add('down');
       if (beatMode()) { beatTap(); return; }
       if (zoneMode()) { zoneTap(); return; }
-      count++; ding(); prog();
+      count++; prog();
       if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('down')));

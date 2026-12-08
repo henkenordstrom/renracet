@@ -29,7 +29,7 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | `js/phone/screen.js` | Helskärm, tänd skärm, varning innan man lämnar |
 | `js/phone/admin.js` | Adminpanelen och signerade kommandon till TV:n |
 | `js/phone/view.js` | Vad som visas: väntan, knappen, placering, steg kvar (`view()`, `prog()`) |
-| `js/phone/beat.js` | Styrsättet Tryck i takt, plus bjällerljudet `ding()` och 🔔-knappen (`sndOn`) |
+| `js/phone/beat.js` | Styrsättet Tryck i takt. Mobilerna spelar inga ljud, takten hörs bara från TV:n |
 | `js/phone/zone.js` | Styrsättet Träffa gröna zonen |
 | `js/phone/draw.js` | Styrsättet Rita mönster (mönsterlista `PATTERNS`, likhet i `likeness`) |
 | `js/phone/quiz.js` | Frågestyrsätten Räkna rätt, Färgfällan och Ordpusslet (generatorer i `QUIZ`, ordlista i `WORDS`) |
