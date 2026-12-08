@@ -33,7 +33,11 @@ window.RenNet = function (host) {
         es.onerror = () => { onState && onState(false); if (es.readyState === 2) { es.close(); setTimeout(open, 1500); } };
       };
       open();
-      return { close() { closed = true; es && es.close(); } };
+      // phones kill live connections when the screen sleeps without telling the page: reconnect when it wakes
+      const wake = () => { if (document.visibilityState === 'visible' && !closed) { es && es.close(); open(); } };
+      document.addEventListener('visibilitychange', wake);
+      addEventListener('pageshow', wake); addEventListener('online', wake);
+      return { close() { closed = true; es && es.close(); document.removeEventListener('visibilitychange', wake); }, reopen() { if (!closed) { es && es.close(); open(); } } };
     }
   };
 };

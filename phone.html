@@ -93,7 +93,7 @@ function view() {
 }
 function set(html, isTap) {
   const key = isTap ? 'tap:' + state.stage + state.status : html;
-  if (key === lastView) { if (!isTap) return; }
+  if (key === lastView) return;
   lastView = key; main.innerHTML = html;
   const b = $('tap');
   if (b) {
@@ -122,17 +122,24 @@ function joinView() {
   };
 }
 net.listen(`rooms/${room}/meta`, d => {
-  if (d && d.v && d.v !== 6) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 7) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   names = d && d.names ? arr(d.names).map(String) : [];
   keys = d && d.keys ? arr(d.keys).map(String) : [];
   view();
 }, on => { live = on; if (on) beat(); view(); });
-net.listen(`rooms/${room}/state`, d => {
+const stab = v => Array.isArray(v) ? '[' + v.map(stab).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stab(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
+function onState(d) {
+  const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
   state = d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';
   if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; }
   view();
-});
+}
+let lastStateJ = '';
+const stL = net.listen(`rooms/${room}/state`, onState);
+// a backstop in case the live connection has silently died
+setInterval(() => { if (document.visibilityState === 'visible') net.get(`rooms/${room}/state`).then(onState).catch(() => {}); }, 2500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { beat(); net.get(`rooms/${room}/state`).then(onState).catch(() => {}); } });
 }
 </script>
 </body>
