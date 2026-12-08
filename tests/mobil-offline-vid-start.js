@@ -5,7 +5,7 @@ await tv.goto('http://localhost:8080/index.html');await tv.waitForTimeout(500);
 await tv.click('#set-btn');await tv.click('#mode-single');
 console.log('hc visible in single?', await tv.$eval('#tour-opts',e=>getComputedStyle(e).display!=='none'));
 await tv.fill('#tmin','15');await tv.fill('#tmax','20');
-await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(500);await tv.click('#set-close');
+await tv.click('.tabs [data-tab=mob]');await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(500);await tv.click('#set-close');
 const url=await tv.$eval('#qr-img',e=>e.dataset.u);
 const c=await b.newContext({viewport:{width:390,height:800},hasTouch:true,isMobile:true});const p=await c.newPage();p.on('pageerror',e=>errs.push('ph '+e));
 await p.goto(url);await p.waitForTimeout(400);await p.fill('#nm','Henrik');await p.click('#jf button');

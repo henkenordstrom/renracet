@@ -3,7 +3,7 @@ const { chromium } = require('./pw');
 const errs=[];const tv=await b.newPage({viewport:{width:1600,height:900}});tv.on('pageerror',e=>errs.push(String(e)));
 await tv.goto('http://localhost:8080/index.html');await tv.waitForTimeout(500);
 await tv.click('#set-btn');await tv.click('#mode-tour');await tv.fill('#hc','2');await tv.fill('#tmin','10');await tv.fill('#tmax','12');
-await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(600);
+await tv.click('.tabs [data-tab=mob]');await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(600);
 await tv.click('#adm-show');await tv.waitForTimeout(200);console.log('adm qr shown', await tv.isVisible('#adm-qr'));
 await tv.screenshot({path:require('./pw').shots+'/tv-adm.png'});
 await tv.click('#set-close');

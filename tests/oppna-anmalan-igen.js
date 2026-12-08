@@ -5,7 +5,7 @@ const tv=await b.newPage({viewport:{width:1920,height:1080}});watch(tv,'tv');
 await tv.goto('http://localhost:8080/index.html');await tv.waitForTimeout(500);
 await tv.click('#set-btn');await tv.click('#mode-tour');await tv.fill('#hc','2');await tv.fill('#tmin','30');await tv.fill('#tmax','40');
 
-await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(800);await tv.click('#set-close');
+await tv.click('.tabs [data-tab=mob]');await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(800);await tv.click('#set-close');
 const url=await tv.$eval('#qr-img',e=>e.dataset.u);
 const phones=[];for(const n of ['Anna','Bosse','Cissi','Dan','Eva']){const c=await b.newContext({viewport:{width:390,height:800},hasTouch:true,isMobile:true});const p=await c.newPage();watch(p,n);await p.goto(url);await p.waitForTimeout(400);await p.fill('#nm',n);await p.click('#jf button');phones.push(p);}
 await tv.waitForTimeout(1500);await tv.screenshot({path:require('./pw').shots+'/r-reg.png',fullPage:true});

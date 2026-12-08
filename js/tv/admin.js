@@ -18,9 +18,11 @@ async function onCmd(c) {
   if (c.c === 'close' && regPhase()) doDraw($('draw2'));
   else if (c.c === 'open' && !race && !regPhase()) openReg();
   else if (c.c === 'next' && !$('ov').hidden) $('res-next').click();
+  else if (c.c === 'stop' && race) stopRace();
+  else if (c.c === 'redo' && !race) redo();
   else if (c.c === 'start' && !race) { if (!$('ov').hidden) hideRes(); if (current()) run(); }
   else return;
-  diag(`Admin-mobilen: ${({ close: 'stängde anmälan', open: 'öppnade anmälan', next: 'gick vidare', start: 'startade loppet' })[c.c]} ${at} ✓`);
+  diag(`Admin-mobilen: ${({ close: 'stängde anmälan', open: 'öppnade anmälan', next: 'gick vidare', start: 'startade loppet', stop: 'stoppade loppet', redo: 'kör om loppet' })[c.c]} ${at} ✓`);
 }
 function admShow() {
   if (!net) { $('adm-note').textContent = 'Koppla upp mot databasen först.'; $('adm-box').hidden = false; $('adm-qr').hidden = true; return; }

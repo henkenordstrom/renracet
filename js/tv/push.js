@@ -7,7 +7,7 @@ setInterval(() => {
     const tk = race.k + '-' + race.run; tapPoll = true;
     net.get(`rooms/${S.room}/taps/${tk}`, 1500).then(v => { if (v && race) mergeTaps({ [tk]: v }); }).catch(() => {}).finally(() => { tapPoll = false; });
   }
-  if (!race && S.adm && Date.now() - cmdPoll > 1000) { cmdPoll = Date.now(); net.get(`rooms/${S.room}/cmd`, 1500).then(onCmd).catch(() => {}); }
+  if (S.adm && Date.now() - cmdPoll > 1000) { cmdPoll = Date.now(); net.get(`rooms/${S.room}/cmd`, 1500).then(onCmd).catch(() => {}); }
   if (!race && Date.now() - plPoll > 3000) { plPoll = Date.now(); net.get(`rooms/${S.room}/players`, 2500).then(d => onPlayers(d)).catch(() => {}); }
 }, 200);
 function diag(t, bad) { const d = $('diag'); d.textContent = t; d.style.color = bad ? 'var(--red)' : ''; }
@@ -32,7 +32,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
-  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = VERSION;
+  st.keys = S.keys || []; st.ctrl = CTRL(st.stage); st.canRedo = !race && stages().some(s => S.res[s]); st.v = VERSION;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });

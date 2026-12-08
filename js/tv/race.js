@@ -110,10 +110,32 @@ function paint(t) {
     ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - ph / 2, tw, ph, ph / 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + 1); ctx.textBaseline = 'alphabetic';
   });
-  if (!ids.length) { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText(regPhase() ? 'Skanna QR-koden och skriv ditt namn för att vara med' : 'Lägg till deltagare under Inställningar', W / 2, top + 50); }
+  if (!ids.length) { if (regPhase()) drawReg(top); else { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText('Lägg till deltagare under Inställningar', W / 2, top + 50); } }
   if (!reduce) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
 }
 let idle = 0;
+// the sign-up list, drawn on the track so that it shows in big-screen mode too
+function drawReg(top) {
+  const ap = activePlayers(), area = H - top - 16;
+  ctx.textAlign = 'center'; ctx.fillStyle = '#14213d'; ctx.font = `800 ${Math.round(Math.min(32, Math.max(18, H / 20)))}px Nunito,sans-serif`;
+  ctx.fillText(ap.length ? `${ap.length} anmälda` : 'Skanna QR-koden och skriv ditt namn för att vara med', W / 2, top + 36);
+  if (!ap.length) return;
+  const fs = Math.round(Math.min(24, Math.max(13, H / 28))), rh = fs * 1.55, rows = Math.max(1, Math.floor((area - 56) / rh)), cols = Math.ceil(ap.length / rows), cw = Math.min(300, (W - 40) / cols), x0 = (W - cw * cols) / 2;
+  ctx.font = `700 ${fs}px Nunito,sans-serif`; ctx.textAlign = 'left';
+  ap.forEach((p, i) => {
+    const x = x0 + Math.floor(i / rows) * cw + 22, y = top + 58 + (i % rows) * rh + fs;
+    ctx.fillStyle = pConnected(p.key) ? '#2aa05f' : '#c0c8d4'; ctx.beginPath(); ctx.arc(x - 12, y - fs * .35, fs * .3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#14213d'; ctx.fillText(p.name, x, y, cw - 34);
+  });
+}
+// stops a race without a result: everyone goes back to the start of the same race
+function stopRace() {
+  if (!race) return;
+  race = null; taps = {}; if (net) net.del(`rooms/${S.room}/taps`).catch(() => {});
+  cancelAnimationFrame(idle); idle = requestAnimationFrame(idleLoop); mobUi(); render();
+}
+// removes the latest result so that race can be run again
+function redo() { if (race) return; const done = stages().filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); }
 function idleLoop(ts) { if (race) return; flakes.forEach(f => { f.y += f.v / 6; f.x += Math.sin(ts / 2000 + f.r) * .0004; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }); paint(ts / 1000); idle = requestAnimationFrame(idleLoop); }
 
 function run() {
@@ -124,11 +146,12 @@ function run() {
   race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
   race.runners = ids.map(id => ({ id, mob: steer(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 }));
   if (net) { taps = {}; net.del(`rooms/${S.room}/taps`).catch(() => {}); }
-  if (anyMob && CTRL() === 'beat' && net) { race.beatAt = Math.round(net.now() + 3000); beatN = -7; }
-  $('go').disabled = true; $('undo').disabled = true; hideRes(); mobUi(); size(); pushState();
+  if (anyMob && CTRL(k) === 'beat' && net) { race.beatAt = Math.round(net.now() + 3000); beatN = -7; }
+  $('go').disabled = true; $('undo').disabled = true; $('stop').hidden = false; $('redo').hidden = true; $('final-btn').hidden = true; hideRes(); mobUi(); size(); pushState();
   requestAnimationFrame(step);
 }
 function step(ts) {
+  if (!race) return; // stopped
   if (race.status === 'countdown') {
     if (!race.cd0) race.cd0 = ts;
     const left = race.beatAt ? (race.beatAt - net.now()) / 1000 : 3 - (ts - race.cd0) / 1000;
@@ -160,7 +183,7 @@ function step(ts) {
   if (ts - (race.liveAt || 0) > 500) { race.liveAt = ts; pushState(); }
   paint(t); beatPulse(); if (t < .8 && race.runners.some(r => r.mob)) bigText('KÖR!', 1 - t / .8);
   if (race.order.length < race.runners.length) requestAnimationFrame(step);
-  else setTimeout(finish, 700);
+  else { const r = race; setTimeout(() => { if (race === r) finish(); }, 700); }
 }
 function finish() {
   const { k, order } = race;

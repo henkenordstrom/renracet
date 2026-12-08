@@ -42,7 +42,7 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .hint{background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;font-size:15px;margin-top:10px}
 .info{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
 .info .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800}
-.info .pl{font-size:26px;color:var(--gold)}.info .st{color:var(--muted);font-size:15px}
+.info .pl{font-size:34px;line-height:1.1;color:var(--gold)}.info .st{color:var(--muted);font-size:15px}
 .info .bar{height:14px;border-radius:7px;background:#0b1630;overflow:hidden}.info .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pine),#3ccf7f);border-radius:7px;transition:width .15s}
 .count{text-align:center;font-weight:800;font-size:20px;color:var(--gold);min-height:1.4em}
 .place{font-family:"Mountains of Christmas",Georgia,serif;font-size:64px;line-height:1;color:var(--gold);margin:6px 0}

@@ -31,31 +31,30 @@ function view() {
     set(`<div class="msg"><span>${lab}</span><p class="place">${p ? p + ':a' : '–'}</p><b>${esc(state.tags && state.tags['p' + myId()] || (p === 1 ? 'Bra sprunget!' : 'Bra kämpat!'))}</b></div>`);
     return;
   }
-  const running = state.status === 'running';
+  const running = state.status === 'running', racing = running || state.status === 'countdown';
   if (zoneMode()) {
-    set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck när markören är i det gröna!' : state.status === 'countdown' ? 'Gör dig redo… träffa den gröna zonen.' : 'Du är med! Den här gången gäller det att träffa den gröna zonen.'}</span></div>
+    set(`${racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>Du är med! Den här gången gäller det att träffa den gröna zonen.</span></div>`}
     <div class="zbar" id="zbar"><div class="y" id="zy"></div><div class="g" id="zg"></div><div class="c" id="zc"></div><div class="m" id="zm"></div></div>
     <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'TRYCK!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
-    <p class="fb" id="fb"></p><div class="info" id="info"></div>`, true);
+    <p class="fb" id="fb"></p>`, true);
     zoneDraw(); if (running) startZone();
     return;
   }
   if (beatMode()) {
-    set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck när ringen når den gröna ramen!' : state.status === 'countdown' ? 'Gör dig redo… tryck i takt med pulsen.' : 'Du är med! Den här gången gäller det att trycka i takt.'}</span></div>
+    set(`${racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>Du är med! Den här gången gäller det att trycka i takt.</span></div>`}
     <div class="tapw"><div class="tgt" id="tgt"></div><div class="ring" id="ring"></div><button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'I TAKT!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button></div>
-    <p class="fb" id="fb"></p><div class="info" id="info"></div>`, true);
+    <p class="fb" id="fb"></p>`, true);
     if (running || (state.status === 'countdown' && state.beatAt)) startBeat();
     return;
   }
-  set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck så snabbt du kan!' : state.status === 'countdown' ? 'Gör dig redo…' : 'Du är med! Vänta på start.'}</span></div>
-    <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'SPRING!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
-    <div class="info" id="info"></div>`, true);
+  set(`${racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>Du är med! Vänta på start.</span></div>`}
+    <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'SPRING!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>`, true);
 }
 function set(html, isTap) {
   setView(html, isTap); if (isTap) prog();
 }
 function setView(html, isTap) {
-  const key = isTap ? 'tap:' + state.stage + state.status + (state.ctrl || '') : html;
+  const key = isTap ? 'tap:' + state.stage + state.run + state.status + (state.ctrl || '') : html;
   if (key === lastView) return;
   lastView = key; main.innerHTML = html;
   const b = $('tap');

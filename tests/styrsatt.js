@@ -3,10 +3,10 @@ const mode=process.argv[2];
 (async()=>{const b=await chromium.launch({executablePath:require('./pw').exe});
 const errs=[];const tv=await b.newPage({viewport:{width:1600,height:900}});tv.on('pageerror',e=>errs.push(String(e)));
 await tv.goto('http://localhost:8080/index.html');await tv.waitForTimeout(500);
-await tv.click('#set-btn');await tv.click('#mode-single');await tv.click('#ctrl-'+mode);
+await tv.click('#set-btn');await tv.click('#mode-single');await tv.click('.tabs [data-tab=ctrl]');await tv.click('[data-g=h][data-c='+mode+']');await tv.click('.tabs [data-tab=fmt]');
 await tv.fill('#tmin','15');await tv.fill('#tmax','20');
-await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(500);
-console.log('note:', await tv.textContent('#ctrl-note'));
+await tv.click('.tabs [data-tab=mob]');await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(500);
+
 await tv.click('#set-close');
 const url=await tv.$eval('#qr-img',e=>e.dataset.u);
 const c=await b.newContext({viewport:{width:390,height:800},hasTouch:true,isMobile:true});const p=await c.newPage();p.on('pageerror',e=>errs.push('ph '+e));

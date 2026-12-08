@@ -10,15 +10,17 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | Fil | Ansvar |
 |---|---|
 | `js/tv/state.js` | `S` (inställningar, sparas i localStorage), kval → heat → finaler, seedning, `current()`, `field()` |
-| `js/tv/race.js` | Canvas-banan, renarna, nedräkning, `run()` / `step()` / `finish()` |
+| `js/tv/race.js` | Canvas-banan, renarna, anmälda på banan, nedräkning, `run()` / `step()` / `finish()`, `stopRace()`, `redo()` |
 | `js/tv/beat.js` | Tryck i takt: trummor och blinkande ram på TV:n, synkat med `net.now()` |
 | `js/tv/celebrate.js` | `audio()`, fanfar och konfetti efter loppet |
+| `js/tv/music.js` | Bakgrundsmusik (mp3 i IndexedDB), tonas ner under lopp och fanfar |
 | `js/tv/phones.js` | QR-kod, uppkoppling (`connect()`), spelare och tryck från mobilerna |
 | `js/tv/admin.js` | Admin-QR och signerade kommandon från admin-mobilen (`onCmd`) |
 | `js/tv/push.js` | Polling av tryck/spelare och `pushState()` – läget som mobilerna läser |
 | `js/tv/results.js` | Resultatrutan (`showRes`, `hideRes`) |
+| `js/tv/final.js` | Slutresultatet med pall, statistik och tabell (`showFinal`) |
 | `js/tv/render.js` | Programmet, prispallen och texterna (`render()`) |
-| `js/tv/controls.js` | Knappar, inställningsrutan, tangentbord, uppstart |
+| `js/tv/controls.js` | Knappar, inställningsflikarna, styrning per del (`CTRL(k)`), tangentbord, uppstart |
 
 ## Mobilen (`phone.html` + `css/phone.css` + `js/phone/`)
 | Fil | Ansvar |

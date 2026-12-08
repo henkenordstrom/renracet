@@ -4,7 +4,7 @@ const tv=await b.newPage({viewport:{width:1920,height:1080}});tv.on('pageerror',
 await tv.goto('http://localhost:8080/index.html');await tv.waitForTimeout(500);
 await tv.click('#set-btn');await tv.click('#mode-tour');
 const names=Array.from({length:25},(_,i)=>['Anna','Bosse','Cissi','Dan','Eva','Fredrik','Gunilla','Hasse','Ingrid','Jonas','Karin','Lars','Maja','Nils','Olle','Pia','Rut','Sven','Tove','Ulf','Vera','William','Ylva','Åke','Örjan-Bengtsson'][i]);
-await tv.fill('#names',names.join('\n'));await tv.click('#draw');await tv.waitForTimeout(500);
+await tv.click('.tabs [data-tab=ppl]');await tv.fill('#names',names.join('\n'));await tv.click('#draw');await tv.waitForTimeout(500);
 if(await tv.isVisible('#set-close'))await tv.click('#set-close');
 await tv.click('#go');await tv.waitForSelector('#ov:not([hidden])',{timeout:120000});await tv.waitForTimeout(1200);
 await tv.screenshot({path:require('./pw').shots+'/r-25.png'});

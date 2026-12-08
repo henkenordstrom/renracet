@@ -55,4 +55,4 @@ function confetti(big) {
   };
   confAF = requestAnimationFrame(tick);
 }
-function celebrate(k) { const big = one() || k === 'a'; fanfare(big); confetti(big); }
+function celebrate(k) { const big = one() || k === 'a'; fanfare(big); confetti(big); musHold = Date.now() + (big ? 4500 : 3000); }

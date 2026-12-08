@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let S;
-function fresh(names) { return { names, sample: false, heats: [], res: {}, prizes: S ? S.prizes : { p1: '', p2: '', p3: '', c: '' } }; }
+function fresh(names) { return { names, sample: false, heats: [], res: {} }; }
 function load() {
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.names)) return v; } catch (e) {}
   return null;
@@ -50,4 +50,5 @@ function field(k) {
 }
 const current = () => regPhase() ? null : stages().find(k => !S.res[k] && field(k).length) || null;
 const nm = id => S.names[id] ?? '?';
-const prize = k => (S.prizes[k] || '').trim();
+const ord = n => n + (n === 1 || n === 2 ? ':a' : ':e');
+const finished = () => !regPhase() && !!S.pool && !current() && stages().some(s => S.res[s]);

@@ -22,8 +22,7 @@ $('open-reg').onclick = () => Object.keys(S.res).length ? confirmBtn($('open-reg
 $('chips').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && net) { net.del(`rooms/${S.room}/players/${b.dataset.k}`).catch(() => {}); delete players[b.dataset.k]; render(); } };
 const bindPlan = () => ['hc'].forEach(k => { $(k).value = HC(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
 $('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
-$('undo').onclick = () => { const done = stages().filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); };
-function bindPrizes() { ['p1', 'p2', 'p3', 'b', 'c'].forEach(k => { const el = $('pz' + (k.length === 1 ? k : k[1])); el.value = S.prizes[k] || ''; el.oninput = () => { S.prizes[k] = el.value.slice(0, 60); save(); render(); }; }); }
+$('undo').onclick = redo; $('redo').onclick = redo; $('stop').onclick = stopRace; $('final-btn').onclick = () => showFinal(false);
 
 const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = () => Math.max(TMIN(), Math.min(500, S.tmax || S.taps || 80));
 const TAPS = () => race && race.need ? race.need : Math.round((TMIN() + TMAX()) / 2), tapsText = () => TMIN() === TMAX() ? `${TMIN()}` : `${TMIN()}–${TMAX()}`;
@@ -35,10 +34,20 @@ $('tmin').value = TMIN(); $('tmax').value = TMAX();
 $('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('snd').checked; save(); if (S.sound) fanfare(false); };
 ['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
-const CTRL = () => ['beat', 'zone'].includes(S.ctrl) ? S.ctrl : 'tap';
-function setCtrl(c) { S.ctrl = c; save(); render(); }
+// steering can differ between the qualifier (q), the heats or a single race (h) and the finals (f)
+const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen' };
+const cgrp = k => one() || !k ? 'h' : k === 'q' ? 'q' : 'abc'.includes(k) ? 'f' : 'h';
+const okC = c => CTRLS[c] ? c : '';
+const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; return okC(S['ctrl_' + cgrp(k)]) || okC(S.ctrl) || 'tap'; };
+const ctrlGroups = () => one() ? [['h', 'Loppet']] : [['q', 'Kvalet'], ['h', 'Heaten'], ['f', 'Finalerna']];
+function ctrlRows() {
+  $('ctrl-rows').innerHTML = ctrlGroups().map(([g, l]) => `<div><div class="lbl">${l}</div><div class="seg" role="group" aria-label="Styrning i ${l.toLowerCase()}">${Object.keys(CTRLS).map(c => `<button type="button" data-g="${g}" data-c="${c}" aria-pressed="${CTRL(g === 'q' ? 'q' : g === 'f' ? 'a' : 'h0') === c}">${CTRLS[c]}</button>`).join('')}</div></div>`).join('');
+  $('adelay-w').hidden = $('adelay-n').hidden = !ctrlGroups().some(([g]) => CTRL(g === 'q' ? 'q' : g === 'f' ? 'a' : 'h0') === 'beat');
+}
+$('ctrl-rows').onclick = e => { const b = e.target.closest('button[data-g]'); if (b) { S['ctrl_' + b.dataset.g] = b.dataset.c; save(); render(); } };
+// settings tabs
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; document.querySelectorAll('.tabs [data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== b.dataset.tab; }); };
 $('adelay').value = S.adelay || 0; $('adelay').oninput = () => { const v = parseInt($('adelay').value, 10); S.adelay = Math.max(0, Math.min(600, v || 0)); save(); };
-$('ctrl-tap').onclick = () => setCtrl('tap'); $('ctrl-beat').onclick = () => setCtrl('beat'); $('ctrl-zone').onclick = () => setCtrl('zone');
 $('mode-tour').onclick = () => setMode('tour'); $('mode-single').onclick = () => setMode('single');
 const openSet = () => { $('set').hidden = false; $('set-close').focus(); }, closeSet = () => { $('set').hidden = true; $('set-btn').focus(); };
 $('set-btn').onclick = openSet; $('set-close').onclick = closeSet;
@@ -54,11 +63,11 @@ addEventListener('keydown', e => {
   if (!$('set').hidden) { if (e.key === 'Escape') closeSet(); return; }
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.key !== 'Escape') return;
   if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
-  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('ov').hidden) $('res-next').click(); else if (!$('go').disabled) run(); }
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('ov').hidden) { const nx = $('res-next'); if (nx) nx.click(); else hideRes(); } else if (!$('go').disabled) run(); }
   else if (e.key === 'Escape' && document.body.classList.contains('tv') && !document.fullscreenElement) setTv(false);
 });
 $('names').value = S.names.join('\n');
-bindPrizes(); bindPlan();
+bindPlan(); musInit();
 $('db').value = S.db || '';
 $('db-go').onclick = () => { S.db = $('db').value.trim(); save(); connect(); };
 $('room-new').onclick = () => { S.room = ''; S.keys = null; S.res = {}; save(); connect(); };

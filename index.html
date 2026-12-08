@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 18;
+const VERSION = 19;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -28,7 +28,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
   <div class="now">
     <div><b id="now-t">Heat 1</b><br><span id="now-s"></span><br><small id="diag" style="color:var(--muted);font-size:12.5px"></small></div>
     <div class="qr" id="qr" hidden><img id="qr-img" alt="QR-kod: skanna för att styra din ren med mobilen"><span>Skanna och styr<br>din ren med mobilen<br><b id="qr-code"></b></span></div>
-    <div class="ctl"><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><button class="btn go" id="go" type="button">Starta loppet</button></div>
+    <div class="ctl"><button class="btn warn" id="stop" type="button" hidden>Stoppa loppet</button><button class="btn" id="redo" type="button" hidden>Kör om senaste</button><button class="btn" id="final-btn" type="button" hidden>Slutresultat</button><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><button class="btn go" id="go" type="button">Starta loppet</button></div>
   </div>
 
   <div class="cols">
@@ -39,7 +39,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
       <div class="heats" id="finals"></div>
     </section>
     <aside class="side">
-      <section class="card" aria-labelledby="h-pod">
+      <section class="card" aria-labelledby="h-pod" id="sec-pod" hidden>
         <h2 id="h-pod">Prispallen</h2>
         <div class="podium" id="podium"></div>
       </section>
@@ -56,8 +56,14 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 <div class="mb" id="set" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="h-set">
     <div class="mh"><h2 id="h-set">Inställningar</h2><button class="btn go" id="set-close" type="button">Klar</button></div>
-    <section aria-labelledby="h-fmt">
-      <h3 id="h-fmt">Upplägg</h3>
+    <div class="tabs" role="tablist" aria-label="Inställningar">
+      <button type="button" role="tab" data-tab="fmt" aria-selected="true">Upplägg</button>
+      <button type="button" role="tab" data-tab="ctrl" aria-selected="false">Styrning</button>
+      <button type="button" role="tab" data-tab="snd" aria-selected="false">Musik och ljud</button>
+      <button type="button" role="tab" data-tab="mob" aria-selected="false">Mobiler</button>
+      <button type="button" role="tab" data-tab="ppl" aria-selected="false">Deltagare</button>
+    </div>
+    <section data-panel="fmt" aria-label="Upplägg">
       <div class="seg" role="group" aria-label="Upplägg">
         <button type="button" id="mode-tour" aria-pressed="true">Kval, heat och finaler</button>
         <button type="button" id="mode-single" aria-pressed="false">Ett enda lopp</button>
@@ -71,40 +77,40 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
         <label for="tmax">Högst antal steg</label><input id="tmax" type="number" min="5" max="500" step="5" inputmode="numeric">
       </div>
       <p class="note" id="taps-note"></p>
-      <h3 style="margin-top:16px">Styrning</h3>
-      <div class="seg" role="group" aria-label="Styrning">
-        <button type="button" id="ctrl-tap" aria-pressed="true">Tryck snabbt</button>
-        <button type="button" id="ctrl-beat" aria-pressed="false">Tryck i takt</button>
-        <button type="button" id="ctrl-zone" aria-pressed="false">Träffa gröna zonen</button>
-      </div>
-      <p class="note" id="ctrl-note"></p>
+    </section>
+    <section data-panel="ctrl" aria-label="Styrning" hidden>
+      <p class="note" style="margin-top:0">Välj hur renarna styrs i varje del av racet.</p>
+      <div id="ctrl-rows" class="crows"></div>
+      <ul class="note" style="padding-left:18px">
+        <li><b>Tryck snabbt:</b> varje tryck är ett steg framåt.</li>
+        <li><b>Tryck i takt:</b> en ring växer på knappen, tryck när den når den gröna ramen. Mitt på slaget ger 3 steg, nästan 2, åtta bra i rad ger ett extra. Takten spelas också på TV:n.</li>
+        <li><b>Träffa gröna zonen:</b> en markör åker fram och tillbaka. Mitt i prick ger 4 steg, grönt 3, gult 1. En miss ger en kort paus.</li>
+      </ul>
       <div class="pz" id="adelay-w" style="margin-top:8px"><label for="adelay">Ljudfördröjning på TV:n (ms)</label><input id="adelay" type="number" min="0" max="600" step="10" inputmode="numeric"></div>
-      <p class="note" id="adelay-n">Takten spelas i TV:ns högtalare. Om trummorna låter efter att mobilerna vibrerar eller blinkar, öka värdet tills de slår samtidigt. Börja med 0.</p>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="snd"> Fanfar med ljud när loppet är klart</label>
+      <p class="note" id="adelay-n">Gäller Tryck i takt. Om trummorna på TV:n låter efter att mobilerna vibrerar eller blinkar, öka värdet tills de slår samtidigt. Börja med 0.</p>
     </section>
-    <section aria-labelledby="h-prz">
-      <h3 id="h-prz">Priser</h3>
-      <div class="pz">
-        <label for="pz1">A-final 1:a</label><input id="pz1" placeholder="Vad vinner ettan?">
-        <label for="pz2">A-final 2:a</label><input id="pz2" placeholder="Vad vinner tvåan?">
-        <label for="pz3">A-final 3:e</label><input id="pz3" placeholder="Vad vinner trean?">
-        <label for="pzb" id="pzb-l">B-finalen</label><input id="pzb" placeholder="Till B-finalens vinnare">
-        <label for="pzc" id="pzc-l">C-finalen</label><input id="pzc" placeholder="Till C-finalens vinnare">
-      </div>
+    <section data-panel="snd" aria-label="Musik och ljud" hidden>
+      <h3>Bakgrundsmusik</h3>
+      <p class="note" style="margin-top:0">Spelas mellan loppen och tystnar mjukt när ett lopp startar. Filen sparas i den här webbläsaren.</p>
+      <div class="ctl"><label class="btn" for="mus-file" style="cursor:pointer">Välj mp3-fil…</label><input id="mus-file" type="file" accept="audio/*,.mp3" hidden><button class="btn" id="mus-test" type="button">Spela / pausa</button><button class="btn warn" id="mus-del" type="button">Ta bort</button></div>
+      <p class="note" id="mus-note">Ingen musik vald.</p>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" id="mus-on"> Spela musik mellan loppen</label>
+      <label for="mus-vol" style="display:block;margin-top:10px;font-weight:700">Volym</label><input id="mus-vol" type="range" min="0" max="100" step="5" style="width:100%">
+      <h3 style="margin-top:16px">Ljudeffekter</h3>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="snd"> Fanfar med ljud när loppet är klart</label>
     </section>
-    <section aria-labelledby="h-mob">
-      <h3 id="h-mob">Mobilstyrning</h3>
+    <section data-panel="mob" aria-label="Mobiler" hidden>
+      <h3>Firebase</h3>
       <label for="db" class="note" style="display:block;margin:0 0 6px">Adressen till er Firebase-databas</label>
       <input id="db" placeholder="https://renracet-…firebasedatabase.app" autocomplete="off" spellcheck="false">
       <p class="note" id="mob-note"></p>
       <div class="ctl" style="margin-top:10px"><button class="btn" id="db-go" type="button">Koppla upp</button><button class="btn" id="room-new" type="button">Ny rumskod</button></div>
       <h3 style="margin-top:16px">Admin på mobilen</h3>
-      <p class="note">Den som skannar admin-QR:en får knappar på mobilen för att stänga och öppna anmälan, starta loppen och gå vidare efter resultatet. Visa den bara för den som ska vara admin.</p>
+      <p class="note">Den som skannar admin-QR:en får knappar på mobilen för att stänga och öppna anmälan, starta, stoppa och köra om lopp och gå vidare efter resultatet. Visa den bara för den som ska vara admin.</p>
       <div class="ctl"><button class="btn" id="adm-show" type="button">Visa admin-QR</button><button class="btn warn" id="adm-new" type="button">Byt admin-kod</button></div>
       <div id="adm-box" hidden style="margin-top:10px;text-align:center"><img id="adm-qr" alt="Admin-QR-kod" style="width:220px;height:220px;image-rendering:pixelated;background:#fff;border-radius:12px"><p class="note" id="adm-note"></p></div>
     </section>
-    <section aria-labelledby="h-ppl2">
-      <h3 id="h-ppl2">Deltagare</h3>
+    <section data-panel="ppl" aria-label="Deltagare" hidden>
       <div id="ppl-manual"><label for="names" class="note" style="display:block;margin:0 0 6px">Utan mobilstyrning: ett namn per rad. Renarna springer av sig själva.</label>
       <textarea id="names" spellcheck="false"></textarea></div>
       <p class="note" id="ppl-mob" hidden>Med mobilstyrning är bara de som anmäler sig via QR-koden med. Anmälan öppnas och stängs med knapparna bredvid QR-koden.</p>
@@ -112,14 +118,15 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>
       </div>
-      <p class="note">Sparas i den här webbläsaren. Version <span class="ver"></span>.</p>
     </section>
+    <p class="note" style="margin-top:14px">Sparas i den här webbläsaren. Version <span class="ver"></span>.</p>
   </div>
 </div>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
+<audio id="bgm" loop preload="auto"></audio>
 <script>
-['vendor/qrcode.js', 'net.js', 'js/tv/state.js', 'js/tv/race.js', 'js/tv/beat.js', 'js/tv/celebrate.js', 'js/tv/phones.js', 'js/tv/admin.js', 'js/tv/push.js', 'js/tv/results.js', 'js/tv/render.js', 'js/tv/controls.js'].forEach(f => document.write(`<script src="${f}?v=${VERSION}"><\/script>`));
+['vendor/qrcode.js', 'net.js', 'js/tv/state.js', 'js/tv/race.js', 'js/tv/beat.js', 'js/tv/celebrate.js', 'js/tv/music.js', 'js/tv/phones.js', 'js/tv/admin.js', 'js/tv/push.js', 'js/tv/results.js', 'js/tv/final.js', 'js/tv/render.js', 'js/tv/controls.js'].forEach(f => document.write(`<script src="${f}?v=${VERSION}"><\/script>`));
 </script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 // Den stora resultatrutan efter varje lopp.
 // ---------- result card ----------
 function tagText(k, i, n) {
-  if (one()) return i < 3 ? prize('p' + (i + 1)) || (i + 1) + ':a pris' : '';
+  if (one()) return i < 3 ? ord(i + 1) + ' plats' : '';
   if (k === 'q') return 'Heat ' + (heatOfRank(i) + 1);
   if (k[0] === 'h') return i < 2 ? 'Till A-finalen' : i < 4 ? 'Till B-finalen' : 'Till C-finalen';
-  if (k === 'a' && i < 3) return prize('p' + (i + 1)) || (i + 1) + ':a pris';
-  if ((k === 'b' || k === 'c') && i === 0) return prize(k) || 'Vinnare';
+  if (k === 'a' && i < 3) return ord(i + 1) + ' plats';
+  if ((k === 'b' || k === 'c') && i === 0) return 'Vinnare';
   return '';
 }
 function tagFor(k, i, n) {
@@ -20,8 +20,9 @@ function showRes(k, order) {
   const nx = current();
   $('res').innerHTML = `<p class="ey">${ey}</p><p class="big">${esc(w)}</p>
     <ol class="${n > 10 ? 'many' : ''}">${order.map((id, i) => `<li><span class="p">${i + 1}</span><span class="n">${esc(nm(id))}</span>${tagFor(k, i, n)}${tm(k, id)}</li>`).join('')}</ol>
-    <button class="btn go" id="res-next" type="button">${nx ? 'Vidare till ' + stageName(nx).toLowerCase() : 'Visa prispallen'}</button>`;
+    <div class="ctl" style="justify-content:center"><button class="btn" id="res-redo" type="button">Kör om loppet</button><button class="btn go" id="res-next" type="button">${nx ? 'Vidare till ' + (/^[A-C]-/.test(stageName(nx)) ? stageName(nx) : stageName(nx).toLowerCase()) : 'Visa slutresultatet'}</button></div>`;
   $('res').classList.toggle('wide', n > 10); $('ov').hidden = false; $('res-next').focus();
-  $('res-next').onclick = () => { hideRes(); if (!nx) document.getElementById('h-pod').scrollIntoView({ behavior: 'smooth' }); };
+  $('res-next').onclick = () => { hideRes(); if (!nx) showFinal(true); };
+  $('res-redo').onclick = redo;
 }
-function hideRes() { $('ov').hidden = true; if (shownRes) { shownRes = null; pushState(); } }
+function hideRes() { $('ov').hidden = true; $('res').classList.remove('final'); if (shownRes) { shownRes = null; pushState(); } }
