@@ -89,7 +89,7 @@ function view() {
   const running = state.status === 'running';
   set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck så snabbt du kan!' : state.status === 'countdown' ? 'Gör dig redo…' : 'Du är med! Vänta på start.'}</span></div>
     <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'SPRING!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
-    <p class="count" id="cnt">${running ? count + (state.need ? ' / ' + state.need : '') + ' tryck' : state.need ? state.need + ' tryck till mål' : ''}</p>`, true);
+    <p class="count" id="cnt">${running ? count + ' tryck' : ''}</p>`, true);
 }
 function set(html, isTap) {
   const key = isTap ? 'tap:' + state.stage + state.status : html;
@@ -99,7 +99,7 @@ function set(html, isTap) {
   if (b) {
     b.addEventListener('pointerdown', e => {
       e.preventDefault(); if (b.disabled) return;
-      count++; b.classList.add('down'); $('cnt').textContent = count + (state.need ? ' / ' + state.need : '') + ' tryck';
+      count++; b.classList.add('down'); $('cnt').textContent = count + ' tryck';
       if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('down')));
@@ -122,7 +122,7 @@ function joinView() {
   };
 }
 net.listen(`rooms/${room}/meta`, d => {
-  if (d && d.v && d.v !== 5) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 6) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   names = d && d.names ? arr(d.names).map(String) : [];
   keys = d && d.keys ? arr(d.keys).map(String) : [];
   view();

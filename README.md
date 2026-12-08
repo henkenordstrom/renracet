@@ -10,7 +10,7 @@ Det finns också läget **Ett enda lopp**, där 1–30 renar kör ett lopp utan 
 
 Varje deltagare anmäler sig och styr sin egen ren från mobilen: skanna QR-koden på tv:n, skriv ditt namn och tryck så snabbt du kan när loppet startar. Med mobilstyrning tävlar bara de som har anmält sig. Antal heat ställer du in under Inställningar.
 
-- `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n). Allt ställs in under **Inställningar**: kval, heat och finaler eller ett enda lopp, antal heat, tryck till mål, priser och Firebase.
+- `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n). Allt ställs in under **Inställningar**: kval, heat och finaler eller ett enda lopp, antal heat, minsta och högsta antal tryck (slumpas för varje lopp), priser och Firebase.
 - `phone.html` – mobilsidan som QR-koden leder till
 - `net.js` – liten klient för Firebase Realtime Database (REST, ingen SDK)
 - `vendor/qrcode.js` – [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) av Kazuhiko Arase, MIT-licens

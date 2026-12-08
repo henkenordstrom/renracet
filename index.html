@@ -158,7 +158,8 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
       </div>
       <p class="note" id="plan-note"></p>
       <div class="pz" style="margin-top:12px">
-        <label for="taps">Tryck till mål</label><input id="taps" type="number" min="10" max="500" step="5" inputmode="numeric">
+        <label for="tmin">Minst antal tryck</label><input id="tmin" type="number" min="5" max="500" step="5" inputmode="numeric">
+        <label for="tmax">Högst antal tryck</label><input id="tmax" type="number" min="5" max="500" step="5" inputmode="numeric">
       </div>
       <p class="note" id="taps-note"></p>
     </section>
@@ -352,10 +353,10 @@ function paint(t) {
     if (r && r.place) { ctx.fillStyle = r.place === 1 ? '#c62f3a' : '#5a6784'; ctx.font = `800 ${Math.round(Math.max(11, Math.min(28, lh * .4)))}px Nunito,sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(r.place + ':a', W - 4, y + lh / 2); ctx.textBaseline = 'alphabetic'; }
     deer(dx, dy, s, r ? r.ph : 0, col, '', (lead && r === lead) || (r && r.place === 1));
     // the name rides on the reindeer
-    const fs = Math.round(Math.max(11, Math.min(26, lh * .34))), ph = Math.round(fs * 1.35);
+    const fs = Math.round(Math.max(10, Math.min(19, lh * .24))), ph = Math.round(fs * 1.4);
     ctx.font = `800 ${fs}px Nunito,sans-serif`;
     let label = nm(id); while (label.length > 3 && ctx.measureText(label).width > Math.max(90, (x1 - x0) * .3)) label = label.slice(0, -2) + '…';
-    const tw = ctx.measureText(label).width + ph * .8, cx = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, dx - 2 * s)), cy = Math.max(y + ph / 2 + 1, dy - 22 * s);
+    const tw = ctx.measureText(label).width + ph * .8, cx = Math.max(tw / 2 + 14, dx - 22 * s - tw / 2 - 2), cy = Math.max(y + ph / 2 + 1, dy - 18 * s);
     ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - ph / 2, tw, ph, ph / 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + 1); ctx.textBaseline = 'alphabetic';
@@ -370,9 +371,10 @@ function run() {
   const k = current(); if (!k || race) return;
   const ids = field(k); if (ids.length < 1) return;
   cancelAnimationFrame(idle);
-  const anyMob = ids.some(connected);
-  race = { k, order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: ids.map(id => ({ id, mob: connected(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 })) };
-  if (net) net.del(`rooms/${S.room}/taps/${k}`).catch(() => {});
+  const steer = id => !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
+  race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
+  race.runners = ids.map(id => ({ id, mob: steer(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 }));
+  if (net) { delete taps[k]; net.del(`rooms/${S.room}/taps/${k}`).catch(() => {}); }
   $('go').disabled = true; $('undo').disabled = true; hideRes(); mobUi(); size(); pushState();
   requestAnimationFrame(step);
 }
@@ -401,7 +403,8 @@ function step(ts) {
     if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; r.time = t; }
   });
   flakes.forEach(f => { f.y += f.v * dt; if (f.y > 1) { f.y = 0; f.x = Math.random(); } });
-  if (t > dur() * 3 + 6 && race.order.length < race.runners.length) {
+  if (race.order.length && !race.tFirst) race.tFirst = t;
+  if (race.order.length < race.runners.length && ((race.tFirst && t - race.tFirst > Math.max(8, dur() * 1.5)) || t > Math.max(90, dur() * 8))) {
     race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
   }
   paint(t); if (t < .8 && race.runners.some(r => r.mob)) bigText('KÖR!', 1 - t / .8);
@@ -460,10 +463,10 @@ function connect() {
 }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 5 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 6 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
-  if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run, need: TAPS() };
+  if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run };
   else if (shownRes) {
     const { k, order } = shownRes, tags = {};
     order.forEach((id, i) => { const t = tagText(k, i, order.length); if (t) tags['p' + id] = t; });
@@ -472,7 +475,7 @@ function pushState() {
     st = { stage: 'reg', label: 'Anmälan', runners: [], status: 'reg', run: 0 };
   } else {
     const k = current();
-    st = k ? { stage: k, label: stageName(k), runners: field(k), status: 'lobby', run: 0, need: TAPS() } : { stage: 'end', label: '', runners: [], status: 'finished', run: 0 };
+    st = k ? { stage: k, label: stageName(k), runners: field(k), status: 'lobby', run: 0 } : { stage: 'end', label: '', runners: [], status: 'finished', run: 0 };
   }
   if (st.status !== 'finished') {
     const i = stages().indexOf(st.stage);
@@ -533,7 +536,7 @@ function render() {
   $('now-s').textContent = reg ? `${joined} har anmält sig via mobilen. ${sg ? 'Ställ upp renarna när alla är med.' : 'Starta kvalet när alla är med. Alla kör samtidigt.'}`
     : !S.pool ? 'Lägg till deltagare under Inställningar.'
     : !k ? (A ? `Kontorets renskötare är ${nm(A[0])}! God jul!` : 'God jul! Se prispallen nedan.')
-    : sg ? `${n} ${n === 1 ? 'ren' : 'renar'}. ${TAPS()} tryck till mål. Först i mål vinner.`
+    : sg ? `${n} ${n === 1 ? 'ren' : 'renar'}. Mellan ${tapsText()} tryck till mål, slumpas vid start. Först i mål vinner.`
     : k === 'q' ? `Alla ${n} kör samtidigt. Placeringen avgör vilket heat man hamnar i, och de bästa hamnar i olika heat.`
     : k === 'a' ? `${n} renar gör upp om första, andra och tredje pris. Vinnaren koras till kontorets renskötare.`
     : k === 'b' ? `${n} renar. Vinnaren får B-finalens pris.`
@@ -557,7 +560,7 @@ function render() {
   const c = net ? ap.length : S.names.length, slots = sg ? 30 : 60, per = c / HC();
   $('ppl-note').textContent = `${c} ${net ? 'anmälda' : 'deltagare'}. ` + (c < minPlayers() ? `Det behövs minst ${minPlayers()}.` : c > slots ? `${c - slots} får inte plats (högst ${slots}).` : sg ? 'Alla kör i samma lopp.' : `Kvalet med alla, sedan ${HC()} heat med ${Number.isInteger(per) ? per : Math.floor(per) + '–' + Math.ceil(per)} renar.`);
   $('plan-note').textContent = sg ? 'Alla anmälda kör i samma lopp, upp till 30 renar. De tre första får priserna.' : `Kvalet: alla kör samtidigt och seedas till ${HC()} heat. I varje heat går 1:an och 2:an till A-finalen, 3:an och 4:an till B-finalen och resten till C-finalen. Med 25 deltagare och 5 heat blir det 10 renar i A, 10 i B och 5 i C.`;
-  $('taps-note').textContent = `Ungefär ${Math.round(dur())} sekunder för den som trycker snabbt. Renar som ingen styr springer på ungefär samma tid.`;
+  $('taps-note').textContent = `Varje lopp slumpar ett antal tryck mellan ${TMIN()} och ${TMAX()}. Ingen vet exakt hur långt det är. Med mobilstyrning springer en ren bara när någon trycker.`;
   if (!race) size();
   pushState();
 }
@@ -586,12 +589,14 @@ $('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollstä
 $('undo').onclick = () => { const done = stages().filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); };
 function bindPrizes() { ['p1', 'p2', 'p3', 'b', 'c'].forEach(k => { const el = $('pz' + (k.length === 1 ? k : k[1])); el.value = S.prizes[k] || ''; el.oninput = () => { S.prizes[k] = el.value.slice(0, 60); save(); render(); }; }); }
 
-const TAPS = () => Math.min(500, Math.max(10, S.taps || 60)), dur = () => Math.max(4, TAPS() / 6), single = () => S.mode === 'single';
+const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = () => Math.max(TMIN(), Math.min(500, S.tmax || S.taps || 80));
+const TAPS = () => race && race.need ? race.need : Math.round((TMIN() + TMAX()) / 2), tapsText = () => TMIN() === TMAX() ? `${TMIN()}` : `${TMIN()}–${TMAX()}`;
+const dur = () => Math.max(4, TAPS() / 6), single = () => S.mode === 'single';
 S = load();
 if (!S) { S = fresh(SAMPLE.slice()); S.sample = true; drawHeats(); save(); }
 if (!S.pool) { if (S.keys) S.keys = null; else drawHeats(); save(); }
-$('taps').value = TAPS();
-$('taps').oninput = () => { const v = parseInt($('taps').value, 10); if (v >= 10) { S.taps = Math.min(500, v); save(); render(); } };
+$('tmin').value = TMIN(); $('tmax').value = TMAX();
+['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
 $('mode-tour').onclick = () => setMode('tour'); $('mode-single').onclick = () => setMode('single');
 const openSet = () => { $('set').hidden = false; $('set-close').focus(); }, closeSet = () => { $('set').hidden = true; $('set-btn').focus(); };
