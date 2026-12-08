@@ -32,6 +32,16 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .tap.down{transform:translateY(8px);box-shadow:0 2px 0 #6d141c,0 8px 20px rgba(0,0,0,.45)}
 .tap:not(:disabled):active{transform:translateY(8px)}
 .tap:disabled{background:#33456f;box-shadow:0 10px 0 #1b2747;color:var(--muted);font-size:26px}
+.tapw{flex:1;position:relative;display:flex;min-height:260px}
+.tapw .tap{width:100%}
+.ring{position:absolute;inset:0;z-index:2;border:6px solid var(--gold);border-radius:32px;pointer-events:none;opacity:0}
+.fb{text-align:center;font-weight:800;font-size:26px;min-height:1.3em;margin:0}
+.fb.good{color:#7cf0a8}.fb.ok{color:var(--gold)}.fb.bad{color:#ff9a9f}
+.zbar{position:relative;height:56px;border-radius:16px;background:linear-gradient(90deg,#6d141c,#8f1d27);border:2px solid var(--line);overflow:hidden}
+.zbar .y,.zbar .g,.zbar .c{position:absolute;top:0;bottom:0}
+.zbar .y{background:#c9952a}.zbar .g{background:#2aa05f}.zbar .c{background:#7cf0a8}
+.zbar .m{position:absolute;top:-2px;bottom:-2px;width:8px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 10px #fff}
+.tap.cool{filter:grayscale(.7) brightness(.8)}
 .count{text-align:center;font-weight:800;font-size:20px;color:var(--gold);min-height:1.4em}
 .place{font-family:"Mountains of Christmas",Georgia,serif;font-size:64px;line-height:1;color:var(--gold);margin:6px 0}
 .err{color:#ff9a9f}
@@ -42,8 +52,8 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 <body>
 <div class="top"><h1>Renracet</h1><div class="me" id="me"></div></div>
 <main id="main"><div class="msg"><b>Ansluter…</b></div></main>
-<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 12 · <span id="dg">ingen kontakt än</span></p>
-<script src="net.js?v=12"></script>
+<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 13 · <span id="dg">ingen kontakt än</span></p>
+<script src="net.js?v=13"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -88,25 +98,111 @@ function view() {
     return;
   }
   const running = state.status === 'running';
+  if (zoneMode()) {
+    set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck när markören är i det gröna!' : state.status === 'countdown' ? 'Gör dig redo… träffa den gröna zonen.' : 'Du är med! Den här gången gäller det att träffa den gröna zonen.'}</span></div>
+    <div class="zbar" id="zbar"><div class="y" id="zy"></div><div class="g" id="zg"></div><div class="c" id="zc"></div><div class="m" id="zm"></div></div>
+    <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'TRYCK!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
+    <p class="fb" id="fb"></p><p class="count" id="cnt">${running ? count + ' steg' : ''}</p>`, true);
+    zoneDraw(); if (running) startZone();
+    return;
+  }
+  if (beatMode()) {
+    set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck i takt när ringen når kanten!' : state.status === 'countdown' ? 'Gör dig redo… tryck i takt med pulsen.' : 'Du är med! Den här gången gäller det att trycka i takt.'}</span></div>
+    <div class="tapw"><div class="ring" id="ring"></div><button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'I TAKT!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button></div>
+    <p class="fb" id="fb"></p><p class="count" id="cnt">${running ? count + ' steg' : ''}</p>`, true);
+    if (running) startBeat();
+    return;
+  }
   set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck så snabbt du kan!' : state.status === 'countdown' ? 'Gör dig redo…' : 'Du är med! Vänta på start.'}</span></div>
     <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'SPRING!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
     <p class="count" id="cnt">${running ? count + ' tryck' : ''}</p>`, true);
 }
 function set(html, isTap) {
-  const key = isTap ? 'tap:' + state.stage + state.status : html;
+  const key = isTap ? 'tap:' + state.stage + state.status + (state.ctrl || '') : html;
   if (key === lastView) return;
   lastView = key; main.innerHTML = html;
   const b = $('tap');
   if (b) {
     b.addEventListener('pointerdown', e => {
-      e.preventDefault(); if (b.disabled) return;
-      count++; b.classList.add('down'); $('cnt').textContent = count + ' tryck';
+      e.preventDefault(); unlock(); if (b.disabled) return;
+      b.classList.add('down');
+      if (beatMode()) { beatTap(); return; }
+      if (zoneMode()) { zoneTap(); return; }
+      count++; $('cnt').textContent = count + ' tryck';
       if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('down')));
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
 }
+// ---------- tryck i takt ----------
+const P = 500; let bT0 = 0, bKey = '', lastB = -1, combo = 0, bAF = 0, lastTick = -1, ac = null;
+const beatMode = () => state && state.ctrl === 'beat';
+function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
+document.addEventListener('pointerdown', unlock, { passive: true });
+function tick(hi) {
+  if (!ac || ac.state !== 'running') return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = hi ? 1760 : 1320;
+  g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .08); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .1);
+}
+function startBeat() {
+  if (bKey !== runKey) { bKey = runKey; bT0 = performance.now(); lastB = -1; combo = 0; lastTick = -1; }
+  cancelAnimationFrame(bAF);
+  const loop = now => {
+    const r = $('ring'), b = $('tap'); if (!r || !b || !state || state.status !== 'running') return;
+    const x = (now - bT0) / P, ph = x - Math.floor(x), n = Math.floor(x);
+    r.style.opacity = String(.25 + .75 * ph); r.style.transform = `scale(${.12 + .88 * ph})`;
+    if (!b.classList.contains('down')) b.style.transform = `scale(${1 + .05 * Math.max(0, 1 - ph * 5)})`;
+    if (n !== lastTick) { lastTick = n; tick(n % 4 === 0); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }
+    bAF = requestAnimationFrame(loop);
+  };
+  bAF = requestAnimationFrame(loop);
+}
+function beatTap() {
+  const x = (performance.now() - bT0) / P, b = Math.round(x), err = Math.abs(x - b) * P, fb = $('fb');
+  let pts = 0, txt, cls;
+  if (b <= lastB) { combo = 0; txt = 'Två tryck på samma slag'; cls = 'bad'; }
+  else {
+    lastB = b;
+    if (err < 80) { pts = 3; txt = 'Perfekt!'; cls = 'good'; } else if (err < 150) { pts = 2; txt = 'Bra!'; cls = 'ok'; } else { txt = 'Ur takt'; cls = 'bad'; }
+    if (pts) { combo++; if (combo >= 8) { pts++; txt += ` ${combo} i rad!`; } } else combo = 0;
+  }
+  count += pts;
+  if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
+  $('cnt').textContent = count + ' steg';
+}
+
+// ---------- träffa gröna zonen ----------
+const SWEEP = 750; let zT0 = 0, zKey = '', zc = .5, zAF = 0, zCool = 0, zPos = .5;
+const zoneMode = () => state && state.ctrl === 'zone';
+const ZW = { c: .035, g: .085, y: .16 };
+function zoneDraw() {
+  const put = (id, w) => { const e = $(id); if (e) { const l = Math.max(0, zc - w), r = Math.min(1, zc + w); e.style.left = l * 100 + '%'; e.style.width = (r - l) * 100 + '%'; } };
+  put('zy', ZW.y); put('zg', ZW.g); put('zc', ZW.c);
+}
+function startZone() {
+  if (zKey !== runKey) { zKey = runKey; zT0 = performance.now(); zc = .5; zCool = 0; zoneDraw(); }
+  cancelAnimationFrame(zAF);
+  const loop = now => {
+    const m = $('zm'), b = $('tap'); if (!m || !b || !state || state.status !== 'running') return;
+    const x = ((now - zT0) / SWEEP) % 2; zPos = .03 + (x < 1 ? x : 2 - x) * .94;
+    m.style.left = zPos * 100 + '%';
+    b.classList.toggle('cool', now < zCool);
+    zAF = requestAnimationFrame(loop);
+  };
+  zAF = requestAnimationFrame(loop);
+}
+function zoneTap() {
+  const now = performance.now(), fb = $('fb'); if (now < zCool) return;
+  const d = Math.abs(zPos - zc); let pts = 0, txt, cls;
+  if (d <= ZW.c) { pts = 4; txt = 'Mitt i prick!'; cls = 'good'; } else if (d <= ZW.g) { pts = 3; txt = 'Grönt!'; cls = 'good'; } else if (d <= ZW.y) { pts = 1; txt = 'Nästan'; cls = 'ok'; } else { txt = 'Miss!'; cls = 'bad'; }
+  zCool = now + (pts ? 150 : 600);
+  if (pts) { zc = .2 + Math.random() * .6; zoneDraw(); }
+  count += pts;
+  if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
+  $('cnt').textContent = count + ' steg';
+}
+
 function joinView() {
   lastView = '';
   main.innerHTML = `<div class="msg"><b>${me ? 'Byt namn' : 'Var med i Renracet!'}</b><span>Skriv ditt namn så får du en egen ren att styra.</span></div>
@@ -126,11 +222,11 @@ function joinView() {
 const stab = v => Array.isArray(v) ? '[' + v.map(stab).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stab(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
 function onState(d) {
   const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
-  if (d && d.v && d.v !== 12) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 13) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   if (d && d.keys) keys = arr(d.keys).map(String);
   state = d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';
-  if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; }
+  if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; combo = 0; lastB = -1; }
   view();
 }
 let lastStateJ = '';

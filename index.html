@@ -159,10 +159,17 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
       </div>
       <p class="note" id="plan-note"></p>
       <div class="pz" style="margin-top:12px">
-        <label for="tmin">Minst antal tryck</label><input id="tmin" type="number" min="5" max="500" step="5" inputmode="numeric">
-        <label for="tmax">Högst antal tryck</label><input id="tmax" type="number" min="5" max="500" step="5" inputmode="numeric">
+        <label for="tmin">Minst antal steg</label><input id="tmin" type="number" min="5" max="500" step="5" inputmode="numeric">
+        <label for="tmax">Högst antal steg</label><input id="tmax" type="number" min="5" max="500" step="5" inputmode="numeric">
       </div>
       <p class="note" id="taps-note"></p>
+      <h3 style="margin-top:16px">Styrning</h3>
+      <div class="seg" role="group" aria-label="Styrning">
+        <button type="button" id="ctrl-tap" aria-pressed="true">Tryck snabbt</button>
+        <button type="button" id="ctrl-beat" aria-pressed="false">Tryck i takt</button>
+        <button type="button" id="ctrl-zone" aria-pressed="false">Träffa gröna zonen</button>
+      </div>
+      <p class="note" id="ctrl-note"></p>
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="snd"> Fanfar med ljud när loppet är klart</label>
     </section>
     <section aria-labelledby="h-prz">
@@ -191,14 +198,14 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>
       </div>
-      <p class="note">Sparas i den här webbläsaren. Version 12.</p>
+      <p class="note">Sparas i den här webbläsaren. Version 13.</p>
     </section>
   </div>
 </div>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=12"></script>
+<script src="net.js?v=13"></script>
 <script>
 {
 const KEY = 'renracet-v1';
@@ -454,7 +461,6 @@ function fanfare(big) {
 }
 let confAF = 0;
 function confetti(big) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = $('confetti'), c = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cols = ['#c62f3a', '#e9b43c', '#1f6b4c', '#ffffff', '#e63946', '#2a9d58', '#ffd166'], P = [], n = big ? 320 : 180;
@@ -494,7 +500,7 @@ function bigText(txt, a) {
   ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
 }
-function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '12'); return u.href; }
+function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '13'); return u.href; }
 function mobUi() {
   const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
@@ -545,7 +551,7 @@ setInterval(() => {
 function diag(t, bad) { const d = $('diag'); d.textContent = t; d.style.color = bad ? 'var(--red)' : ''; }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 12 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 13 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run };
@@ -564,7 +570,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
-  st.keys = S.keys || []; st.v = 12;
+  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = 13;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });
@@ -620,7 +626,7 @@ function render() {
   $('now-s').textContent = reg ? `${joined} har anmält sig via mobilen. ${sg ? 'Ställ upp renarna när alla är med.' : 'Starta kvalet när alla är med. Alla kör samtidigt.'}`
     : !S.pool ? 'Lägg till deltagare under Inställningar.'
     : !k ? (A ? `Kontorets renskötare är ${nm(A[0])}! God jul!` : 'God jul! Se prispallen nedan.')
-    : sg ? `${n} ${n === 1 ? 'ren' : 'renar'}. Mellan ${tapsText()} tryck till mål, slumpas vid start. Först i mål vinner.`
+    : sg ? `${n} ${n === 1 ? 'ren' : 'renar'}. Mellan ${tapsText()} ${CTRL() !== 'tap' ? 'steg' : 'tryck'} till mål, slumpas vid start. Först i mål vinner.`
     : k === 'q' ? `Alla ${n} kör samtidigt. Placeringen avgör vilket heat man hamnar i, och de bästa hamnar i olika heat.`
     : k === 'a' ? `${n} renar gör upp om första, andra och tredje pris. Vinnaren koras till kontorets renskötare.`
     : k === 'b' ? `${n} renar. Vinnaren får B-finalens pris.`
@@ -638,13 +644,15 @@ function render() {
   $('ex-note').hidden = !S.sample || !!net;
   $('ppl-manual').hidden = !!net; $('ppl-mob').hidden = !net; $('sec-ppl').hidden = !net;
   $('mode-tour').setAttribute('aria-pressed', !sg); $('mode-single').setAttribute('aria-pressed', sg);
+  $('ctrl-tap').setAttribute('aria-pressed', CTRL() === 'tap'); $('ctrl-beat').setAttribute('aria-pressed', CTRL() === 'beat'); $('ctrl-zone').setAttribute('aria-pressed', CTRL() === 'zone');
+  $('ctrl-note').textContent = CTRL() === 'zone' ? 'En markör åker fram och tillbaka på mobilen. Tryck när den är i den gröna zonen: mitt i prick ger 4 steg, grönt 3 och gult 1. Zonen flyttar sig efter varje tryck, och ett miss ger en kort paus.' : CTRL() === 'beat' ? 'En ring växer i takt på mobilknappen, tryck när den når kanten. Ett tryck mitt på takten ger 3 steg, nästan i takt 2 steg, och fel tryck eller två tryck på samma slag ger inget. Åtta bra tryck i rad ger ett extra steg.' : 'Varje tryck på mobilen är ett steg framåt. Snabbast fingrar vinner.';
   $('tour-opts').hidden = sg; ['pzb', 'pzb-l', 'pzc', 'pzc-l'].forEach(x => $(x).hidden = sg);
   const ap = activePlayers();
   if (net) $('chips').innerHTML = ap.length ? ap.map(p => `<li class="${pConnected(p.key) ? '' : 'off'}"><i></i><span>${esc(p.name)}</span><button type="button" data-k="${esc(p.key)}" aria-label="Ta bort ${esc(p.name)}">×</button></li>`).join('') : '<li style="border:0;padding:0;font-weight:400;color:var(--muted)">Ingen har anmält sig än. Skanna QR-koden.</li>';
   const c = net ? ap.length : S.names.length, slots = sg ? 30 : 60, per = c / HC();
   $('ppl-note').textContent = `${c} ${net ? 'anmälda' : 'deltagare'}. ` + (c < minPlayers() ? `Det behövs minst ${minPlayers()}.` : c > slots ? `${c - slots} får inte plats (högst ${slots}).` : sg ? 'Alla kör i samma lopp.' : `Kvalet med alla, sedan ${HC()} heat med ${Number.isInteger(per) ? per : Math.floor(per) + '–' + Math.ceil(per)} renar.`);
   $('plan-note').textContent = sg ? 'Alla anmälda kör i samma lopp, upp till 30 renar. De tre första får priserna.' : `Kvalet: alla kör samtidigt och seedas till ${HC()} heat. I varje heat går 1:an och 2:an till A-finalen, 3:an och 4:an till B-finalen och resten till C-finalen. Med 25 deltagare och 5 heat blir det 10 renar i A, 10 i B och 5 i C.`;
-  $('taps-note').textContent = `Varje lopp slumpar ett antal tryck mellan ${TMIN()} och ${TMAX()}. Ingen vet exakt hur långt det är. Med mobilstyrning springer en ren bara när någon trycker.`;
+  $('taps-note').textContent = `Varje lopp slumpar ett antal steg mellan ${TMIN()} och ${TMAX()}. Ingen vet exakt hur långt det är. Med Tryck snabbt är ett tryck ett steg. Med mobilstyrning springer en ren bara när någon trycker.`;
   if (!race) size();
   pushState();
 }
@@ -685,6 +693,9 @@ $('tmin').value = TMIN(); $('tmax').value = TMAX();
 $('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('snd').checked; save(); if (S.sound) fanfare(false); };
 ['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
+const CTRL = () => ['beat', 'zone'].includes(S.ctrl) ? S.ctrl : 'tap';
+function setCtrl(c) { S.ctrl = c; save(); render(); }
+$('ctrl-tap').onclick = () => setCtrl('tap'); $('ctrl-beat').onclick = () => setCtrl('beat'); $('ctrl-zone').onclick = () => setCtrl('zone');
 $('mode-tour').onclick = () => setMode('tour'); $('mode-single').onclick = () => setMode('single');
 const openSet = () => { $('set').hidden = false; $('set-close').focus(); }, closeSet = () => { $('set').hidden = true; $('set-btn').focus(); };
 $('set-btn').onclick = openSet; $('set-close').onclick = closeSet;
