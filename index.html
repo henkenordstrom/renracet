@@ -190,6 +190,10 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
       <input id="db" placeholder="https://renracet-…firebasedatabase.app" autocomplete="off" spellcheck="false">
       <p class="note" id="mob-note"></p>
       <div class="ctl" style="margin-top:10px"><button class="btn" id="db-go" type="button">Koppla upp</button><button class="btn" id="room-new" type="button">Ny rumskod</button></div>
+      <h3 style="margin-top:16px">Admin på mobilen</h3>
+      <p class="note">Den som skannar admin-QR:en får knappar på mobilen för att stänga och öppna anmälan, starta loppen och gå vidare efter resultatet. Visa den bara för den som ska vara admin.</p>
+      <div class="ctl"><button class="btn" id="adm-show" type="button">Visa admin-QR</button><button class="btn warn" id="adm-new" type="button">Byt admin-kod</button></div>
+      <div id="adm-box" hidden style="margin-top:10px;text-align:center"><img id="adm-qr" alt="Admin-QR-kod" style="width:220px;height:220px;image-rendering:pixelated;background:#fff;border-radius:12px"><p class="note" id="adm-note"></p></div>
     </section>
     <section aria-labelledby="h-ppl2">
       <h3 id="h-ppl2">Deltagare</h3>
@@ -200,14 +204,14 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>
       </div>
-      <p class="note">Sparas i den här webbläsaren. Version 15.</p>
+      <p class="note">Sparas i den här webbläsaren. Version 16.</p>
     </section>
   </div>
 </div>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=15"></script>
+<script src="net.js?v=16"></script>
 <script>
 {
 const KEY = 'renracet-v1';
@@ -540,7 +544,7 @@ function bigText(txt, a) {
   ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
 }
-function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '15'); return u.href; }
+function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '16'); return u.href; }
 function mobUi() {
   const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
@@ -565,7 +569,7 @@ function connect() {
     streams.push(net.listen(`rooms/${S.room}`, room => {
       room = room && typeof room === 'object' ? room : {};
       if (room.taps && typeof room.taps === 'object') mergeTaps(room.taps);
-      onPlayers(room.players);
+      onPlayers(room.players); onCmd(room.cmd);
     }, on => { netOk = on; mobUi(); }));
   }
   mobUi(); render();
@@ -580,20 +584,53 @@ function onPlayers(d) {
 function mergeTaps(src) {
   for (const k in src) { const v = src[k]; if (!v || typeof v !== 'object') continue; const t = taps[k] || (taps[k] = {}); for (const id in v) if (v[id] != null) t[id] = Math.max(+t[id] || 0, +v[id] || 0); }
 }
+// ---------- admin från mobilen ----------
+// the admin phone signs each command with a secret that only it and this tv know, so nobody else can start races
+const newAdm = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+const admUrl = () => phoneUrl() + '#a=' + S.adm;
+async function hmac(key, msg) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))), b => b.toString(16).padStart(2, '0')).join('');
+}
+const cmdSeen = new Set(), TV_LOAD = Date.now();
+async function onCmd(c) {
+  if (!c || typeof c !== 'object' || !S.adm || !net || !c.n || cmdSeen.has(c.n)) return;
+  cmdSeen.add(c.n);
+  if (Math.abs(net.now() - (+c.at || 0)) > 60000 || +c.at < TV_LOAD + (net.now() - Date.now()) - 2000) return;
+  let ok = false; try { ok = (await hmac(S.adm, `${c.c}|${c.n}|${c.at}`)) === c.h; } catch (e) {}
+  if (!ok) { diag('Ett admin-kommando med fel kod ignorerades', true); return; }
+  const at = new Date().toLocaleTimeString('sv-SE');
+  if (c.c === 'close' && regPhase()) doDraw($('draw2'));
+  else if (c.c === 'open' && !race && !regPhase()) openReg();
+  else if (c.c === 'next' && !$('ov').hidden) $('res-next').click();
+  else if (c.c === 'start' && !race) { if (!$('ov').hidden) hideRes(); if (current()) run(); }
+  else return;
+  diag(`Admin-mobilen: ${({ close: 'stängde anmälan', open: 'öppnade anmälan', next: 'gick vidare', start: 'startade loppet' })[c.c]} ${at} ✓`);
+}
+function admShow() {
+  if (!net) { $('adm-note').textContent = 'Koppla upp mot databasen först.'; $('adm-box').hidden = false; $('adm-qr').hidden = true; return; }
+  if (!S.adm) { S.adm = newAdm(); save(); }
+  const q = qrcode(0, 'M'); q.addData(admUrl()); q.make(); $('adm-qr').src = q.createDataURL(5, 2); $('adm-qr').hidden = false;
+  $('adm-note').textContent = 'Skanna med admin-mobilen. Byt admin-kod om fel person har fått den, då slutar den gamla att fungera.'; $('adm-box').hidden = false;
+}
+$('adm-show').onclick = () => { if ($('adm-box').hidden) admShow(); else $('adm-box').hidden = true; };
+$('adm-new').onclick = () => confirmBtn($('adm-new'), 'Klicka igen, gamla admin-QR slutar fungera', () => { S.adm = newAdm(); save(); admShow(); });
+
 // some networks hold back live updates, so the tv also asks directly: taps often during a race, sign-ups now and then
-let tapPoll = false, plPoll = 0;
+let tapPoll = false, plPoll = 0, cmdPoll = 0;
 setInterval(() => {
   if (!net) return;
   if (race && race.status === 'running' && !tapPoll) {
     const tk = race.k + '-' + race.run; tapPoll = true;
     net.get(`rooms/${S.room}/taps/${tk}`, 1500).then(v => { if (v && race) mergeTaps({ [tk]: v }); }).catch(() => {}).finally(() => { tapPoll = false; });
   }
+  if (!race && S.adm && Date.now() - cmdPoll > 1000) { cmdPoll = Date.now(); net.get(`rooms/${S.room}/cmd`, 1500).then(onCmd).catch(() => {}); }
   if (!race && Date.now() - plPoll > 3000) { plPoll = Date.now(); net.get(`rooms/${S.room}/players`, 2500).then(d => onPlayers(d)).catch(() => {}); }
 }, 200);
 function diag(t, bad) { const d = $('diag'); d.textContent = t; d.style.color = bad ? 'var(--red)' : ''; }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 15 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 16 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) { st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run }; if (race.beatAt) { st.beatAt = race.beatAt; st.beatSnd = S.sound !== false; } }
@@ -612,7 +649,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
-  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = 15;
+  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = 16;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });
