@@ -1,0 +1,22 @@
+const { chromium } = require('./pw');
+(async()=>{const b=await chromium.launch({executablePath:require('./pw').exe});
+const errs=[];const tv=await b.newPage({viewport:{width:1600,height:900}});tv.on('pageerror',e=>errs.push(String(e)));
+await tv.goto('http://localhost:8080/index.html');await tv.waitForTimeout(500);
+await tv.click('#set-btn');await tv.click('#mode-single');
+console.log('hc visible in single?', await tv.$eval('#tour-opts',e=>getComputedStyle(e).display!=='none'));
+await tv.fill('#tmin','15');await tv.fill('#tmax','20');
+await tv.fill('#db','localhost:9000');await tv.click('#db-go');await tv.waitForTimeout(500);await tv.click('#set-close');
+const url=await tv.$eval('#qr-img',e=>e.dataset.u);
+const c=await b.newContext({viewport:{width:390,height:800},hasTouch:true,isMobile:true});const p=await c.newPage();p.on('pageerror',e=>errs.push('ph '+e));
+await p.goto(url);await p.waitForTimeout(400);await p.fill('#nm','Henrik');await p.click('#jf button');
+// kill the phone's live connection to simulate a sleeping phone
+await p.evaluate(()=>{const C=window.EventSource;window.__es=[];});
+await p.route('**/*', r=>r.continue());
+await tv.waitForTimeout(1000);await tv.click('#draw2');await tv.waitForTimeout(300);
+await p.evaluate(()=>{ /* close all event sources */ for (const k of Object.keys(window)) {} });
+await c.setOffline(true);await tv.click('#go');await tv.waitForTimeout(1500);await c.setOffline(false);
+await tv.waitForTimeout(4000);
+console.log('phone shows:', (await p.$eval('main',e=>e.innerText)).replace(/\n/g,' | '));
+let go=true;(async()=>{while(go){try{await p.dispatchEvent('#tap','pointerdown',{},{timeout:200})}catch(e){};await p.waitForTimeout(60).catch(()=>{})}})();
+await tv.waitForSelector('#ov:not([hidden])',{timeout:30000});go=false;console.log('race finished');
+console.log(errs);await b.close();})();

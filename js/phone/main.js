@@ -1,0 +1,40 @@
+// Namnformuläret, mottagning av läget från TV:n (live + polling) och uppstart.
+function joinView() {
+  lastView = '';
+  main.innerHTML = `<div class="msg"><b>${me ? 'Byt namn' : 'Var med i Renracet!'}</b><span>Skriv ditt namn så får du en egen ren att styra.</span></div>
+    <form id="jf" style="display:flex;flex-direction:column;gap:10px"><input id="nm" maxlength="30" placeholder="Ditt namn" autocomplete="given-name" value="${esc(me ? me.name : '')}">
+    <button class="tap" type="submit" style="flex:none;min-height:80px;font-size:28px">${me ? 'Spara' : 'Gå med'}</button></form>`;
+  const f = $('jf'), inp = $('nm');
+  if (!me) inp.focus();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const n = inp.value.replace(/\s+/g, ' ').trim().slice(0, 30); if (!n) { inp.focus(); return; }
+    me = me ? { key: me.key, name: n, j: me.j } : { key: Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''), name: n, j: Date.now() };
+    try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (x) {}
+    editing = false; beat(); view();
+  };
+}
+
+const stab = v => Array.isArray(v) ? '[' + v.map(stab).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stab(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
+function onState(d) {
+  const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
+  if (d && d.v && d.v !== VERSION) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.keys) keys = arr(d.keys).map(String);
+  state = d && d.stage ? d : null;
+  const k = state ? state.stage + ':' + (state.run || 0) : '';
+  if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; combo = 0; lastB = -1; }
+  view();
+}
+let lastStateJ = '';
+const stL = net.listen(`rooms/${room}/state`, d => { dg(d); onState(d); }, on => { live = on; if (on) beat(); view(); });
+// a backstop in case the live connection has silently died
+// some networks hold back live updates, so ask directly too: several times a second while you are in a race, otherwise every few seconds
+let lastPoll = 0, polling = false;
+setInterval(() => {
+  const busy = state && inRace() && state.status !== 'done', gap = busy ? 350 : 2500;
+  if (polling || document.visibilityState !== 'visible' || Date.now() - lastPoll < gap) return;
+  polling = true; lastPoll = Date.now();
+  net.get(`rooms/${room}/state`, 2500).then(d => { dg(d); onState(d); }).catch(e => { $('dg').textContent = 'kan inte nå databasen: ' + e.message; }).finally(() => { polling = false; });
+}, 250);
+function dg(d) { $('dg').textContent = `rum ${room} · tv: ${d && d.status || 'inget'} ${d && d.stage || ''} · ${new Date().toLocaleTimeString('sv-SE')}`; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { beat(); net.get(`rooms/${room}/state`).then(onState).catch(() => {}); } });

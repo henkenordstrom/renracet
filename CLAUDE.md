@@ -1,0 +1,45 @@
+# Renracet – karta för den som ändrar koden
+
+Julfestens renlopp: `index.html` är TV-sidan, `phone.html` är mobilsidan. Statisk sida på GitHub Pages, ingen byggprocess. Mobilerna och TV:n pratar via Firebase Realtime Database (REST, se `net.js`).
+
+**Läs bara filen som ändringen gäller.** Varje fil börjar med en rad som säger vad den gör.
+
+## TV:n (`index.html` + `css/tv.css` + `js/tv/`)
+Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `net`, `$` …). En fil får vid laddning bara använda det som definierats i en tidigare fil. Timers, observers och lyssnare som kan anropa kod i senare filer startas sist, i `controls.js`, eftersom webbläsaren kan köra dem mellan två filer.
+
+| Fil | Ansvar |
+|---|---|
+| `js/tv/state.js` | `S` (inställningar, sparas i localStorage), kval → heat → finaler, seedning, `current()`, `field()` |
+| `js/tv/race.js` | Canvas-banan, renarna, nedräkning, `run()` / `step()` / `finish()` |
+| `js/tv/beat.js` | Tryck i takt: trummor och blinkande ram på TV:n, synkat med `net.now()` |
+| `js/tv/celebrate.js` | `audio()`, fanfar och konfetti efter loppet |
+| `js/tv/phones.js` | QR-kod, uppkoppling (`connect()`), spelare och tryck från mobilerna |
+| `js/tv/admin.js` | Admin-QR och signerade kommandon från admin-mobilen (`onCmd`) |
+| `js/tv/push.js` | Polling av tryck/spelare och `pushState()` – läget som mobilerna läser |
+| `js/tv/results.js` | Resultatrutan (`showRes`, `hideRes`) |
+| `js/tv/render.js` | Programmet, prispallen och texterna (`render()`) |
+| `js/tv/controls.js` | Knappar, inställningsrutan, tangentbord, uppstart |
+
+## Mobilen (`phone.html` + `css/phone.css` + `js/phone/`)
+| Fil | Ansvar |
+|---|---|
+| `js/phone/core.js` | Rum, vem jag är (`me`), skickar tryck och hjärtslag |
+| `js/phone/screen.js` | Helskärm, tänd skärm, varning innan man lämnar |
+| `js/phone/admin.js` | Adminpanelen och signerade kommandon till TV:n |
+| `js/phone/view.js` | Vad som visas: väntan, knappen, placering, steg kvar (`view()`, `prog()`) |
+| `js/phone/beat.js` | Styrsättet Tryck i takt |
+| `js/phone/zone.js` | Styrsättet Träffa gröna zonen |
+| `js/phone/main.js` | Namnformuläret, tar emot läget från TV:n (live + polling) |
+
+## Data i Firebase (`rooms/<RUM>/`)
+- `state` – skrivs av TV:n: `stage, label, status (reg|lobby|countdown|running|done|finished), runners, run, ctrl, need, live, fin, beatAt, keys, v`
+- `players/<nyckel>` – skrivs av mobilerna: `{name, j, t}` var 4:e sekund
+- `taps/<stage>-<run>/<id>` – mobilens antal steg i loppet
+- `cmd` – admin-kommando `{c, n, at, h}` (HMAC med admin-koden)
+- `clock/<id>` – används för att räkna ut skillnaden mot serverns klocka
+
+## Så gör du en ändring
+1. Ändra i rätt fil.
+2. Kör `tests/run.sh` (eller `tests/run.sh <del av testnamn>`). Alla ska bli `OK`.
+3. Kör `tools/bump.sh` så att versionen höjs i både `index.html` och `phone.html`. Annars kan TV:n och mobilerna köra gamla filer från cachen, och mobilerna laddar om sig själva när TV:ns version skiljer sig.
+4. Committa och pusha till `main`. GitHub Pages uppdateras inom några minuter.

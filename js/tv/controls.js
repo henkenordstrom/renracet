@@ -1,0 +1,69 @@
+// Knappar, inställningsrutan, tangentbord och uppstart av sidan.
+// ---------- controls ----------
+function readNames() { return $('names').value.split('\n').map(s => s.replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean); }
+let armed = null;
+function confirmBtn(btn, label, fn) {
+  if (armed === btn) { armed = null; btn.textContent = btn.dataset.l; fn(); return; }
+  if (armed) armed.textContent = armed.dataset.l;
+  btn.dataset.l = btn.dataset.l || btn.textContent; btn.textContent = label; armed = btn;
+  setTimeout(() => { if (armed === btn) { armed = null; btn.textContent = btn.dataset.l; } }, 4000);
+}
+$('go').onclick = run;
+function doDraw(btn) {
+  const ap = net ? activePlayers() : null, names = ap ? ap.map(p => p.name) : readNames();
+  if (names.length < minPlayers()) { $('ppl-note').textContent = `Bara ${names.length} ${ap ? 'anmälda' : 'namn'}. Det behövs minst ${minPlayers()}.`; if (btn === $('draw2')) $('now-s').textContent = $('ppl-note').textContent; return; }
+  const go = () => { S.names = names; S.keys = ap ? ap.map(p => p.key) : null; S.sample = !ap && S.sample && names.join() === SAMPLE.join(); drawHeats(); save(); hideRes(); render(); };
+  if (Object.keys(S.res).length) confirmBtn(btn, 'Säker? Resultaten nollas', go); else go();
+}
+$('draw').onclick = () => { doDraw($('draw')); if (!$('set').hidden && S.pool && !armed) closeSet(); };
+$('draw2').onclick = () => doDraw($('draw2'));
+function openReg() { if (!net || race) return; S.keys = null; S.res = {}; save(); hideRes(); render(); }
+$('open-reg').onclick = () => Object.keys(S.res).length ? confirmBtn($('open-reg'), 'Säker? Resultaten nollas', openReg) : openReg();
+$('chips').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && net) { net.del(`rooms/${S.room}/players/${b.dataset.k}`).catch(() => {}); delete players[b.dataset.k]; render(); } };
+const bindPlan = () => ['hc'].forEach(k => { $(k).value = HC(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
+$('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
+$('undo').onclick = () => { const done = stages().filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); };
+function bindPrizes() { ['p1', 'p2', 'p3', 'b', 'c'].forEach(k => { const el = $('pz' + (k.length === 1 ? k : k[1])); el.value = S.prizes[k] || ''; el.oninput = () => { S.prizes[k] = el.value.slice(0, 60); save(); render(); }; }); }
+
+const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = () => Math.max(TMIN(), Math.min(500, S.tmax || S.taps || 80));
+const TAPS = () => race && race.need ? race.need : Math.round((TMIN() + TMAX()) / 2), tapsText = () => TMIN() === TMAX() ? `${TMIN()}` : `${TMIN()}–${TMAX()}`;
+const dur = () => Math.max(4, TAPS() / 6), single = () => S.mode === 'single';
+S = load();
+if (!S) { S = fresh(SAMPLE.slice()); S.sample = true; drawHeats(); save(); }
+if (!S.pool) { if (S.keys) S.keys = null; else drawHeats(); save(); }
+$('tmin').value = TMIN(); $('tmax').value = TMAX();
+$('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('snd').checked; save(); if (S.sound) fanfare(false); };
+['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
+function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
+const CTRL = () => ['beat', 'zone'].includes(S.ctrl) ? S.ctrl : 'tap';
+function setCtrl(c) { S.ctrl = c; save(); render(); }
+$('adelay').value = S.adelay || 0; $('adelay').oninput = () => { const v = parseInt($('adelay').value, 10); S.adelay = Math.max(0, Math.min(600, v || 0)); save(); };
+$('ctrl-tap').onclick = () => setCtrl('tap'); $('ctrl-beat').onclick = () => setCtrl('beat'); $('ctrl-zone').onclick = () => setCtrl('zone');
+$('mode-tour').onclick = () => setMode('tour'); $('mode-single').onclick = () => setMode('single');
+const openSet = () => { $('set').hidden = false; $('set-close').focus(); }, closeSet = () => { $('set').hidden = true; $('set-btn').focus(); };
+$('set-btn').onclick = openSet; $('set-close').onclick = closeSet;
+$('set').onclick = e => { if (e.target === $('set')) closeSet(); };
+function setTv(on) {
+  document.body.classList.toggle('tv', on); $('tv').setAttribute('aria-pressed', on); $('tv').textContent = on ? 'Lämna storbild' : 'Storbildsläge';
+  try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  render(); scrollTo(0, 0); setTimeout(size, 300);
+}
+$('tv').onclick = () => setTv(!document.body.classList.contains('tv'));
+document.addEventListener('fullscreenchange', () => setTimeout(size, 100));
+addEventListener('keydown', e => {
+  if (!$('set').hidden) { if (e.key === 'Escape') closeSet(); return; }
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.key !== 'Escape') return;
+  if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!$('ov').hidden) $('res-next').click(); else if (!$('go').disabled) run(); }
+  else if (e.key === 'Escape' && document.body.classList.contains('tv') && !document.fullscreenElement) setTv(false);
+});
+$('names').value = S.names.join('\n');
+bindPrizes(); bindPlan();
+$('db').value = S.db || '';
+$('db-go').onclick = () => { S.db = $('db').value.trim(); save(); connect(); };
+$('room-new').onclick = () => { S.room = ''; S.keys = null; S.res = {}; save(); connect(); };
+// started here, last, so that no callback runs before every file has loaded
+const ro = new ResizeObserver(size); ro.observe(fig); addEventListener('resize', size);
+connect();
+render();
+idle = requestAnimationFrame(idleLoop);

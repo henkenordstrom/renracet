@@ -1,0 +1,170 @@
+// Banan på canvas: storlek, ritning av renar, nedräkning och själva loppet (run, step, finish).
+// ---------- race canvas ----------
+const cv = $('cv'), fig = $('fig'), ctx = cv.getContext('2d');
+let W = 0, H = 0, race = null, flakes = [];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function lanesNow() { if (race) return race.runners.length; const k = current(), lastK = stages().filter(x => S.res[x]).pop(); return Math.max(2, (k ? field(k) : lastK ? S.res[lastK] : []).length || 4); }
+function size() {
+  const n = lanesNow(), w = fig.clientWidth;
+  const tv = document.body.classList.contains('tv');
+  const lh = w < 520 ? 38 : 50, qrOn = net && !(tv && race), h = tv ? Math.max(360, innerHeight - fig.getBoundingClientRect().top - (qrOn ? 230 : 120)) : Math.max(400, Math.min(TOP(n) + n * lh + 16, Math.max(400, innerHeight - 170)));
+  fig.style.height = h + 'px';
+  const dpr = devicePixelRatio || 1;
+  W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!flakes.length) flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 1.8, v: .02 + Math.random() * .04 }));
+  paint(0);
+}
+// the resize observer is started in controls.js, once every file has loaded
+
+const TOP = n => n > 10 ? 60 : 92;
+function geo(n) {
+  const tv = document.body.classList.contains('tv'), top = TOP(n), lh = Math.min(tv ? 220 : 70, (H - top - 16) / n), s = lh / 52;
+  return { top, lh, x0: 14 + 26 * s, x1: W - (W < 520 ? 30 : 60), lab: 12 };
+}
+function bg(n, t) {
+  const g = ctx.createLinearGradient(0, 0, 0, 100);
+  g.addColorStop(0, '#071027'); g.addColorStop(1, '#173064');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // northern lights
+  ctx.save(); ctx.globalAlpha = .35;
+  for (let b = 0; b < 2; b++) {
+    ctx.beginPath(); ctx.moveTo(0, 40 + b * 10);
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, 34 + b * 12 + Math.sin(x / 90 + t * .4 + b) * 12);
+    ctx.lineTo(W, 0); ctx.lineTo(0, 0); ctx.closePath();
+    const a = ctx.createLinearGradient(0, 0, 0, 60); a.addColorStop(0, 'rgba(60,220,160,0)'); a.addColorStop(1, b ? 'rgba(120,120,255,.8)' : 'rgba(60,230,160,.9)');
+    ctx.fillStyle = a; ctx.fill();
+  }
+  ctx.restore();
+  // stars
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 30; i++) ctx.fillRect((i * 137.5) % W, (i * 53) % 60 + 4, 1.4, 1.4);
+  // snowy hills and firs
+  const T = TOP(n);
+  ctx.fillStyle = '#dfe9f5'; ctx.beginPath(); ctx.moveTo(0, T);
+  for (let x = 0; x <= W; x += 30) ctx.lineTo(x, T - 12 - Math.sin(x / 140) * 8);
+  ctx.lineTo(W, T); ctx.fill();
+  for (let x = 12; x < W; x += 46) tree(x, T - 6, (T > 70 ? 14 : 10) + ((x * 7) % 9));
+  const { top, lh, x0, x1, lab } = geo(n);
+  for (let i = 0; i < n; i++) {
+    const y = top + i * lh;
+    ctx.fillStyle = i % 2 ? '#e8eff8' : '#f6f9fd'; ctx.fillRect(0, y, W, lh);
+    ctx.strokeStyle = '#c3d1e3'; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(x0, y + lh); ctx.lineTo(W, y + lh); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.fillStyle = '#dfe9f5'; ctx.fillRect(0, top + n * lh, W, H - top - n * lh);
+  // start and finish
+  ctx.fillStyle = 'rgba(198,47,58,.7)'; ctx.fillRect(x0 - 2, top, 3, n * lh);
+  const sq = 7;
+  for (let y = top, r = 0; y < top + n * lh; y += sq, r++) for (let c = 0; c < 2; c++) { ctx.fillStyle = (r + c) % 2 ? '#14213d' : '#fff'; ctx.fillRect(x1 + c * sq, y, sq, Math.min(sq, top + n * lh - y)); }
+  ctx.fillStyle = '#c62f3a'; ctx.font = '800 12px Nunito,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('MÅL', x1 + sq, top - 16);
+}
+function tree(x, y, h) {
+  ctx.fillStyle = '#1f5e45';
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x, y - h - k * h * .1 + k * h * .35); ctx.lineTo(x - h * .45, y - k * h * .1 + k * 0); ctx.lineTo(x + h * .45, y - k * h * .1); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x - h * .18, y - h * .6); ctx.lineTo(x + h * .18, y - h * .6); ctx.fill();
+}
+function deer(x, y, s, ph, col, num, lead) {
+  const sw = a => Math.sin(ph + a) * .55;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(20,33,61,.18)'; ctx.beginPath(); ctx.ellipse(0, 1, 20, 3.5, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#5c3a1f'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  [[-12, 0], [-9, 2], [10, 1], [13, 3]].forEach(([hx, o], i) => {
+    const a = sw(o) * (i % 2 ? 1 : -1);
+    ctx.beginPath(); ctx.moveTo(hx, -18); ctx.lineTo(hx + Math.sin(a) * 9, -9); ctx.lineTo(hx + Math.sin(a * 1.4) * 12, 0); ctx.stroke();
+  });
+  ctx.fillStyle = '#8a5a35'; ctx.beginPath(); ctx.ellipse(0, -21, 17, 8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f2e6d4'; ctx.beginPath(); ctx.ellipse(-17, -24, 3.2, 2.4, -.4, 0, 7); ctx.fill();
+  ctx.fillStyle = col; ctx.fillRect(-7, -29, 12, 13);
+  ctx.fillStyle = '#fff'; ctx.font = '800 9px Nunito,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(num, -1, -19.5);
+  ctx.strokeStyle = '#8a5a35'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(12, -24); ctx.lineTo(19, -34); ctx.stroke();
+  ctx.fillStyle = '#8a5a35'; ctx.beginPath(); ctx.ellipse(23, -36, 7, 4.6, .25, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#d9c3a0'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(20, -39); ctx.lineTo(16, -50); ctx.moveTo(18, -45); ctx.lineTo(12, -48); ctx.moveTo(17, -48); ctx.lineTo(20, -54);
+  ctx.moveTo(23, -40); ctx.lineTo(23, -51); ctx.moveTo(23, -46); ctx.lineTo(28, -50); ctx.stroke();
+  ctx.fillStyle = '#14213d'; ctx.beginPath(); ctx.arc(23, -37.5, 1.1, 0, 7); ctx.fill();
+  if (lead) { ctx.fillStyle = 'rgba(255,60,60,.45)'; ctx.beginPath(); ctx.arc(30, -34.5, 5, 0, 7); ctx.fill(); }
+  ctx.fillStyle = lead ? '#ff2b2b' : '#3a2412'; ctx.beginPath(); ctx.arc(30, -34.5, 2.3, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function paint(t) {
+  if (!W) return;
+  const k = current(), lastK = stages().filter(x => S.res[x]).pop(), ids = race ? race.runners.map(r => r.id) : regPhase() ? [] : k ? field(k) : lastK ? S.res[lastK] : [];
+  const n = Math.max(2, ids.length || 4);
+  bg(n, t);
+  const { top, lh, x0, x1, lab } = geo(n), s = lh / 52;
+  const lead = race && race.status === 'running' && !race.order.length ? race.runners.reduce((a, b) => b.pos > a.pos ? b : a) : null;
+  ids.forEach((id, i) => {
+    const y = top + i * lh, r = race ? race.runners[i] : null, pos = r ? Math.min(r.pos, 1.04) : 0;
+    const col = COLORS[i % COLORS.length], dx = x0 + pos * (x1 - x0) - 4 * s, dy = y + lh - Math.max(2, 5 * s);
+    ctx.fillStyle = col; ctx.fillRect(3, y + 3, 4, lh - 6);
+    if (connected(id)) { ctx.fillStyle = '#1f9d5c'; ctx.beginPath(); ctx.arc(10 + Math.max(3, lh * .08), y + lh / 2, Math.max(3, lh * .08), 0, 7); ctx.fill(); }
+    if (r && r.place) { ctx.fillStyle = r.place === 1 ? '#c62f3a' : '#5a6784'; ctx.font = `800 ${Math.round(Math.max(11, Math.min(28, lh * .4)))}px Nunito,sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(r.place + ':a', W - 4, y + lh / 2); ctx.textBaseline = 'alphabetic'; }
+    deer(dx, dy, s, r ? r.ph : 0, col, '', (lead && r === lead) || (r && r.place === 1));
+    // the name rides on the reindeer
+    const fs = Math.round(Math.max(10, Math.min(19, lh * .24))), ph = Math.round(fs * 1.4);
+    ctx.font = `800 ${fs}px Nunito,sans-serif`;
+    let label = nm(id); while (label.length > 3 && ctx.measureText(label).width > Math.max(90, (x1 - x0) * .3)) label = label.slice(0, -2) + '…';
+    const tw = ctx.measureText(label).width + ph * .8, cx = Math.max(tw / 2 + 14, dx - 22 * s - tw / 2 - 2), cy = Math.max(y + ph / 2 + 1, dy - 18 * s);
+    ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - ph / 2, tw, ph, ph / 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + 1); ctx.textBaseline = 'alphabetic';
+  });
+  if (!ids.length) { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText(regPhase() ? 'Skanna QR-koden och skriv ditt namn för att vara med' : 'Lägg till deltagare under Inställningar', W / 2, top + 50); }
+  if (!reduce) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
+}
+let idle = 0;
+function idleLoop(ts) { if (race) return; flakes.forEach(f => { f.y += f.v / 6; f.x += Math.sin(ts / 2000 + f.r) * .0004; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }); paint(ts / 1000); idle = requestAnimationFrame(idleLoop); }
+
+function run() {
+  const k = current(); if (!k || race) return; audio();
+  const ids = field(k); if (ids.length < 1) return;
+  cancelAnimationFrame(idle);
+  const steer = id => !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
+  race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
+  race.runners = ids.map(id => ({ id, mob: steer(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 }));
+  if (net) { taps = {}; net.del(`rooms/${S.room}/taps`).catch(() => {}); }
+  if (anyMob && CTRL() === 'beat' && net) { race.beatAt = Math.round(net.now() + 3000); beatN = -7; }
+  $('go').disabled = true; $('undo').disabled = true; hideRes(); mobUi(); size(); pushState();
+  requestAnimationFrame(step);
+}
+function step(ts) {
+  if (race.status === 'countdown') {
+    if (!race.cd0) race.cd0 = ts;
+    const left = race.beatAt ? (race.beatAt - net.now()) / 1000 : 3 - (ts - race.cd0) / 1000;
+    flakes.forEach(f => { f.y += f.v / 60; if (f.y > 1) { f.y = 0; f.x = Math.random(); } });
+    paint(0); beatPulse(); bigText(left > 0 ? String(Math.ceil(left)) : 'KÖR!');
+    if (left <= 0) { race.status = 'running'; pushState(); }
+    requestAnimationFrame(step); return;
+  }
+  if (!race.t0) race.t0 = race.last = ts;
+  const dt = Math.min(.05, (ts - race.last) / 1000), t = (ts - race.t0) / 1000; race.last = ts;
+  race.runners.forEach(r => {
+    if (r.place) { r.pos += dt * .3 / dur(); r.ph += dt * 6; return; }
+    if (r.mob) {
+      const tk = race.k + '-' + race.run, tp = taps[tk] && taps[tk][r.id] || 0, target = (+tp || 0) >= need() ? 1.01 : (+tp || 0) / need();
+      const d = Math.max(0, (target - r.pos) * Math.min(1, dt * 6));
+      r.pos += d; r.ph += d * dur() * 12 + (d > 0 ? dt * 2 : 0);
+      if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; r.time = t; }
+      return;
+    }
+    const v = r.base * (1 + .28 * Math.sin(t * r.f + r.o) + .1 * Math.sin(t * 3.1 + r.o * 2)) + (r.pos > r.kick ? r.kv : 0);
+    r.pos += v * dt; r.ph += v * dur() * dt * 12;
+    if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; r.time = t; }
+  });
+  flakes.forEach(f => { f.y += f.v * dt; if (f.y > 1) { f.y = 0; f.x = Math.random(); } });
+  if (race.order.length && !race.tFirst) race.tFirst = t;
+  if (race.order.length < race.runners.length && ((race.tFirst && t - race.tFirst > Math.max(8, dur() * 1.5)) || t > Math.max(90, dur() * 8))) {
+    race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
+  }
+  if (ts - (race.liveAt || 0) > 500) { race.liveAt = ts; pushState(); }
+  paint(t); beatPulse(); if (t < .8 && race.runners.some(r => r.mob)) bigText('KÖR!', 1 - t / .8);
+  if (race.order.length < race.runners.length) requestAnimationFrame(step);
+  else setTimeout(finish, 700);
+}
+function finish() {
+  const { k, order } = race;
+  S.res[k] = order; S.times = S.times || {}; S.times[k] = {}; race.runners.forEach(r => { if (r.time) S.times[k][r.id] = Math.round(r.time * 10) / 10; }); save();
+  race = null; shownRes = { k, order }; mobUi();
+  showRes(k, order); render(); idle = requestAnimationFrame(idleLoop); celebrate(k);
+}

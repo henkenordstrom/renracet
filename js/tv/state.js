@@ -1,0 +1,53 @@
+// Inställningar (S), sparning och turneringslogik: kval, seedning av heat, finaler.
+document.querySelectorAll('.ver').forEach(e => { e.textContent = VERSION; });
+const KEY = 'renracet-v1';
+const HC = () => Math.min(10, Math.max(2, S.hc || 5)), PER = () => Math.min(12, Math.max(2, S.per || 5));
+const SAMPLE = ['Anna','Björn','Cecilia','David','Elin','Fredrik','Greta','Hampus','Ida','Johan','Karin','Lars','Maja','Nils','Olivia','Per','Rebecka','Simon','Tove','Viktor'];
+const COLORS = ['#c62f3a','#1f6b4c','#e9b43c','#2f6fb3','#8e3ea8','#e0702a','#17867f','#b0346b','#5b6b2e','#3c4fa0','#a8452a','#2b8a3e'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S;
+function fresh(names) { return { names, sample: false, heats: [], res: {}, prizes: S ? S.prizes : { p1: '', p2: '', p3: '', c: '' } }; }
+function load() {
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.names)) return v; } catch (e) {}
+  return null;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function drawHeats() {
+  const all = shuffle(S.names.map((_, i) => i)), cap = single() ? 30 : 60;
+  S.pool = all.slice(0, cap); S.out = all.slice(cap); S.times = {}; S.res = {}; S.heats = null;
+}
+
+// the running order: a qualifier with everyone, seeded heats, then the C, B and A finals
+const one = () => single();
+const pool = () => S.pool || [];
+function heatsArr() {
+  if (one()) return [pool()];
+  const n = HC(), hs = Array.from({ length: n }, () => []);
+  (S.res.q || []).forEach((id, r) => { const round = Math.floor(r / n), p = r % n; hs[round % 2 ? n - 1 - p : p].push(id); });
+  return hs;
+}
+const heatOfRank = r => { const n = HC(), round = Math.floor(r / n), p = r % n; return round % 2 ? n - 1 - p : p; };
+const heatsDone = () => !one() && !!S.res.q && heatsArr().every((h, i) => !h.length || S.res['h' + i]);
+function stages() {
+  if (!S.pool) return [];
+  if (one()) return ['h0'];
+  const hs = heatsArr().map((_, i) => 'h' + i), fin = ['c', 'b', 'a'];
+  return ['q'].concat(hs, heatsDone() ? fin.filter(k => S.res[k] || field(k).length) : fin);
+}
+const stageName = k => k === 'q' ? 'Kvalet' : k === 'a' ? 'A-finalen' : k === 'b' ? 'B-finalen' : k === 'c' ? 'C-finalen' : one() ? 'Loppet' : 'Heat ' + (+k.slice(1) + 1);
+const minPlayers = () => one() ? 1 : HC();
+const regPhase = () => !!(net && !S.keys);
+function field(k) {
+  if (k === 'q') return pool();
+  if (k[0] === 'h') return heatsArr()[+k.slice(1)] || [];
+  if (!heatsDone()) return [];
+  const rs = heatsArr().map((_, i) => S.res['h' + i] || []);
+  const sl = k === 'a' ? [0, 2] : k === 'b' ? [2, 4] : [4, 99];
+  return rs.flatMap(r => r.slice(sl[0], sl[1]));
+}
+const current = () => regPhase() ? null : stages().find(k => !S.res[k] && field(k).length) || null;
+const nm = id => S.names[id] ?? '?';
+const prize = k => (S.prizes[k] || '').trim();

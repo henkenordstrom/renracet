@@ -13,6 +13,8 @@ Varje deltagare anmäler sig och styr sin egen ren från mobilen: skanna QR-kode
 - `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n). Allt ställs in under **Inställningar**: kval, heat och finaler eller ett enda lopp, antal heat, minsta och högsta antal tryck (slumpas för varje lopp), priser och Firebase.
 - `phone.html` – mobilsidan som QR-koden leder till
 - `net.js` – liten klient för Firebase Realtime Database (REST, ingen SDK)
+- `css/`, `js/tv/`, `js/phone/` – koden uppdelad per ansvar, se `CLAUDE.md` för en karta
+- `tests/run.sh` – flödestester med en låtsas-Firebase (kräver Node, Python och Playwright)
 - `vendor/qrcode.js` – [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) av Kazuhiko Arase, MIT-licens
 
 ## Så sätter du upp Firebase (en gång, ca 5 minuter)
