@@ -42,8 +42,8 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 <body>
 <div class="top"><h1>Renracet</h1><div class="me" id="me"></div></div>
 <main id="main"><div class="msg"><b>Ansluter…</b></div></main>
-<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 8</p>
-<script src="net.js?v=8"></script>
+<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 9 · <span id="dg">ingen kontakt än</span></p>
+<script src="net.js?v=9"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -123,7 +123,7 @@ function joinView() {
   };
 }
 net.listen(`rooms/${room}/meta`, d => {
-  if (d && d.v && d.v !== 8) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 9) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   names = d && d.names ? arr(d.names).map(String) : [];
   keys = d && d.keys ? arr(d.keys).map(String) : [];
   view();
@@ -139,7 +139,8 @@ function onState(d) {
 let lastStateJ = '';
 const stL = net.listen(`rooms/${room}/state`, onState);
 // a backstop in case the live connection has silently died
-setInterval(() => { if (document.visibilityState === 'visible') net.get(`rooms/${room}/state`).then(onState).catch(() => {}); }, 2500);
+setInterval(() => { if (document.visibilityState === 'visible') net.get(`rooms/${room}/state`).then(d => { dg(d); onState(d); }).catch(e => { $('dg').textContent = 'kan inte nå databasen: ' + e.message; }); }, 2500);
+function dg(d) { $('dg').textContent = `rum ${room} · tv: ${d && d.status || 'inget'} ${d && d.stage || ''} · ${new Date().toLocaleTimeString('sv-SE')}`; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { beat(); net.get(`rooms/${room}/state`).then(onState).catch(() => {}); } });
 }
 </script>
