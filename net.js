@@ -5,12 +5,19 @@ window.RenNet = function (host) {
   if (!/^[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(host) && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return null;
   const base = (/^(localhost|127)/.test(host) ? 'http://' : 'https://') + host;
   const url = p => `${base}/${p}.json`;
-  const send = (m, p, v) => fetch(url(p), { method: m, body: v === undefined ? undefined : JSON.stringify(v) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  // a request that hangs on a poor network must not block the ones after it
+  const send = (m, p, v, ms) => {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms || 5000);
+    return fetch(url(p), { method: m, body: v === undefined ? undefined : JSON.stringify(v), signal: ac.signal, cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .catch(e => { throw e.name === 'AbortError' ? new Error('svarade inte i tid') : e; })
+      .finally(() => clearTimeout(tm));
+  };
   return {
     host,
     put: (p, v) => send('PUT', p, v),
     patch: (p, v) => send('PATCH', p, v),
-    get: p => send('GET', p),
+    get: (p, ms) => send('GET', p, undefined, ms),
     del: p => send('DELETE', p),
     // keeps a local copy of a path up to date and calls fn(copy) on every change
     listen(p, fn, onState) {

@@ -42,8 +42,8 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 <body>
 <div class="top"><h1>Renracet</h1><div class="me" id="me"></div></div>
 <main id="main"><div class="msg"><b>Ansluter…</b></div></main>
-<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 9 · <span id="dg">ingen kontakt än</span></p>
-<script src="net.js?v=9"></script>
+<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 10 · <span id="dg">ingen kontakt än</span></p>
+<script src="net.js?v=10"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -58,12 +58,12 @@ try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && /^[a-z0-9]{6,20}
 const myId = () => me ? keys.indexOf(me.key) : -1;
 
 let count = 0, sent = 0, busy = false, runKey = '', lastView = '';
-function tapPath() { return `rooms/${room}/taps/${state.stage}/${myId()}`; }
+function tapPath() { return `rooms/${room}/taps/${state.stage}-${state.run}/${myId()}`; }
 setInterval(() => {
   if (busy || !state || !me || state.status !== 'running' || count === sent) return;
   busy = true; const c = count;
   net.put(tapPath(), c).then(() => { sent = c; }).catch(() => {}).finally(() => { busy = false; });
-}, 120);
+}, 100);
 function beat() { if (me) net.put(`rooms/${room}/players/${me.key}`, { name: me.name, j: me.j, t: { '.sv': 'timestamp' }, n: Math.random() }).catch(() => {}); }
 setInterval(beat, 4000);
 
@@ -122,24 +122,28 @@ function joinView() {
     editing = false; beat(); view();
   };
 }
-net.listen(`rooms/${room}/meta`, d => {
-  if (d && d.v && d.v !== 9) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
-  names = d && d.names ? arr(d.names).map(String) : [];
-  keys = d && d.keys ? arr(d.keys).map(String) : [];
-  view();
-}, on => { live = on; if (on) beat(); view(); });
+
 const stab = v => Array.isArray(v) ? '[' + v.map(stab).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stab(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
 function onState(d) {
   const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
+  if (d && d.v && d.v !== 10) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.keys) keys = arr(d.keys).map(String);
   state = d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';
   if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; }
   view();
 }
 let lastStateJ = '';
-const stL = net.listen(`rooms/${room}/state`, onState);
+const stL = net.listen(`rooms/${room}/state`, d => { dg(d); onState(d); }, on => { live = on; if (on) beat(); view(); });
 // a backstop in case the live connection has silently died
-setInterval(() => { if (document.visibilityState === 'visible') net.get(`rooms/${room}/state`).then(d => { dg(d); onState(d); }).catch(e => { $('dg').textContent = 'kan inte nå databasen: ' + e.message; }); }, 2500);
+// some networks hold back live updates, so ask directly too: several times a second while you are in a race, otherwise every few seconds
+let lastPoll = 0, polling = false;
+setInterval(() => {
+  const busy = state && inRace() && state.status !== 'done', gap = busy ? 350 : 2500;
+  if (polling || document.visibilityState !== 'visible' || Date.now() - lastPoll < gap) return;
+  polling = true; lastPoll = Date.now();
+  net.get(`rooms/${room}/state`, 2500).then(d => { dg(d); onState(d); }).catch(e => { $('dg').textContent = 'kan inte nå databasen: ' + e.message; }).finally(() => { polling = false; });
+}, 250);
 function dg(d) { $('dg').textContent = `rum ${room} · tv: ${d && d.status || 'inget'} ${d && d.stage || ''} · ${new Date().toLocaleTimeString('sv-SE')}`; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { beat(); net.get(`rooms/${room}/state`).then(onState).catch(() => {}); } });
 }

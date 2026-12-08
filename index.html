@@ -190,13 +190,13 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>
       </div>
-      <p class="note">Sparas i den här webbläsaren. Version 9.</p>
+      <p class="note">Sparas i den här webbläsaren. Version 10.</p>
     </section>
   </div>
 </div>
 
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=9"></script>
+<script src="net.js?v=10"></script>
 <script>
 {
 const KEY = 'renracet-v1';
@@ -375,7 +375,7 @@ function run() {
   const steer = id => !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
   race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
   race.runners = ids.map(id => ({ id, mob: steer(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 }));
-  if (net) { delete taps[k]; net.del(`rooms/${S.room}/taps/${k}`).catch(() => {}); }
+  if (net) { taps = {}; net.del(`rooms/${S.room}/taps`).catch(() => {}); }
   $('go').disabled = true; $('undo').disabled = true; hideRes(); mobUi(); size(); pushState();
   requestAnimationFrame(step);
 }
@@ -393,7 +393,7 @@ function step(ts) {
   race.runners.forEach(r => {
     if (r.place) { r.pos += dt * .3 / dur(); r.ph += dt * 6; return; }
     if (r.mob) {
-      const tp = taps[race.k] && taps[race.k][r.id] || 0, target = Math.min(1.001, (+tp || 0) / need());
+      const tk = race.k + '-' + race.run, tp = taps[tk] && taps[tk][r.id] || 0, target = Math.min(1.001, (+tp || 0) / need());
       const d = Math.max(0, (target - r.pos) * Math.min(1, dt * 6));
       r.pos += d; r.ph += d * dur() * 12 + (d > 0 ? dt * 2 : 0);
       if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; r.time = t; }
@@ -432,7 +432,7 @@ function bigText(txt, a) {
   ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
 }
-function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '9'); return u.href; }
+function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '10'); return u.href; }
 function mobUi() {
   const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
@@ -452,20 +452,38 @@ function connect() {
   if (net) {
     if (!S.room) S.room = Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
     save();
-    streams.push(net.listen(`rooms/${S.room}/players`, d => {
-      d = d && typeof d === 'object' ? d : {}; const before = Object.keys(players).length;
-      for (const k in d) { if (!d[k] || !/^[a-z0-9]{6,20}$/i.test(k)) continue; const j = JSON.stringify(d[k]); if (here[k] !== j) { here[k] = j; pseen[k] = Date.now(); } }
-      players = {}; for (const k in d) if (d[k] && /^[a-z0-9]{6,20}$/i.test(k)) players[k] = d[k];
-      if (!race && (regPhase() || Object.keys(players).length !== before)) render();
+    streams.push(net.listen(`rooms/${S.room}`, room => {
+      room = room && typeof room === 'object' ? room : {};
+      if (room.taps && typeof room.taps === 'object') mergeTaps(room.taps);
+      onPlayers(room.players);
     }, on => { netOk = on; mobUi(); }));
-    streams.push(net.listen(`rooms/${S.room}/taps`, d => { taps = d || {}; }));
   }
   mobUi(); render();
 }
+function onPlayers(d) {
+  d = d && typeof d === 'object' ? d : {}; const before = Object.keys(players).length;
+  for (const k in d) { if (!d[k] || !/^[a-z0-9]{6,20}$/i.test(k)) continue; const j = JSON.stringify(d[k]); if (here[k] !== j) { here[k] = j; pseen[k] = Date.now(); } }
+  players = {}; for (const k in d) if (d[k] && /^[a-z0-9]{6,20}$/i.test(k)) players[k] = d[k];
+  if (!race && (regPhase() || Object.keys(players).length !== before)) render();
+}
+// taps only ever grow within a race, so the highest count seen is the true one
+function mergeTaps(src) {
+  for (const k in src) { const v = src[k]; if (!v || typeof v !== 'object') continue; const t = taps[k] || (taps[k] = {}); for (const id in v) if (v[id] != null) t[id] = Math.max(+t[id] || 0, +v[id] || 0); }
+}
+// some networks hold back live updates, so the tv also asks directly: taps often during a race, sign-ups now and then
+let tapPoll = false, plPoll = 0;
+setInterval(() => {
+  if (!net) return;
+  if (race && race.status === 'running' && !tapPoll) {
+    const tk = race.k + '-' + race.run; tapPoll = true;
+    net.get(`rooms/${S.room}/taps/${tk}`, 1500).then(v => { if (v && race) mergeTaps({ [tk]: v }); }).catch(() => {}).finally(() => { tapPoll = false; });
+  }
+  if (!race && Date.now() - plPoll > 3000) { plPoll = Date.now(); net.get(`rooms/${S.room}/players`, 2500).then(d => onPlayers(d)).catch(() => {}); }
+}, 200);
 function diag(t, bad) { const d = $('diag'); d.textContent = t; d.style.color = bad ? 'var(--red)' : ''; }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 9 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 10 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run };
@@ -484,6 +502,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
+  st.keys = S.keys || []; st.v = 10;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });
