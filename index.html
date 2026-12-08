@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Renracet</title>
-<meta name="claude:search" content="Renracet är ett juligt kapplöpningsspel med storbildsläge för tv där varje deltagare får en egen ren. Fem heat körs, heatvinnarna möts i A-finalen om första, andra och tredje pris, och de som kom sist i sina heat kör en tröstfinal. Snöig bana i nattljus med norrsken, granar och renar med röd mule, som ett hästderby i julversion.">
+<meta name="claude:search" content="Renracet är ett juligt kapplöpningsspel med storbildsläge för tv där varje deltagare styr en egen ren från mobilen. Ett valfritt antal heat körs, heatvinnarna möts i A-finalen om första, andra och tredje pris, och de som kom sist i sina heat kör en tröstfinal. Snöig bana i nattljus med norrsken, granar och renar med röd mule, som ett hästderby i julversion.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
@@ -84,6 +84,9 @@ textarea{min-height:220px;resize:vertical;line-height:1.45}
 body.tv .band{padding:14px 24px}body.tv .wrap{max-width:none}body.tv .cols,body.tv .sub,body.tv #undo{display:none}
 body.tv h1{font-size:44px}body.tv .stage{margin-top:8px}body.tv .now b{font-size:34px}body.tv .now span{font-size:20px}
 body.tv .res{width:min(100%,780px);font-size:24px;padding:26px 30px}body.tv .res .big{font-size:84px}body.tv .res li .t{font-size:18px}body.tv .res .ey{font-size:26px}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.chips li{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border-radius:999px;border:2px solid var(--line);font-weight:700;font-size:14.5px;max-width:100%}
+.chips li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chips li.off{opacity:.5;border-style:dashed}.chips i{width:8px;height:8px;border-radius:50%;background:#1f9d5c;flex:none}.chips li.off i{background:#aab}
+.chips button{appearance:none;border:0;background:none;color:var(--muted);font-size:17px;width:28px;height:28px;border-radius:50%;cursor:pointer}.chips button:hover{background:var(--line);color:var(--ink)}
 .qr{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 14px 8px 8px}
 .qr[hidden]{display:none}.qr img{width:110px;height:110px;image-rendering:pixelated;background:#fff;border-radius:8px;display:block}
 .qr span{font-weight:700;font-size:15px;line-height:1.3}.qr b{font-size:22px;letter-spacing:.12em;color:var(--red)}
@@ -96,7 +99,7 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
 <body>
 <div class="band"><div class="wrap">
   <header>
-    <div><h1>Renracet</h1><p class="sub">Julfestens stora renlopp: fem heat, en tröstfinal och en A-final.</p></div>
+    <div><h1>Renracet</h1><p class="sub">Julfestens stora renlopp: heat, en tröstfinal och en A-final.</p></div>
     <div class="ctl"><button class="btn sm" id="undo" type="button">Kör om senaste loppet</button><button class="btn sm" id="tv" type="button" aria-pressed="false">Storbildsläge</button></div>
   </header>
 
@@ -107,7 +110,7 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
   <div class="now">
     <div><b id="now-t">Heat 1</b><br><span id="now-s"></span></div>
     <div class="qr" id="qr" hidden><img id="qr-img" alt="QR-kod: skanna för att styra din ren med mobilen"><span>Skanna och styr<br>din ren med mobilen<br><b id="qr-code"></b></span></div>
-    <div class="ctl"><button class="btn go" id="go" type="button">Starta loppet</button></div>
+    <div class="ctl"><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><button class="btn go" id="go" type="button">Starta loppet</button></div>
   </div>
 
   <div class="cols">
@@ -129,7 +132,13 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
         </div>
       </section>
       <section class="card" aria-labelledby="h-dur">
-        <h2 id="h-dur">Loppets längd</h2>
+        <h2 id="h-dur">Upplägg</h2>
+        <div class="pz" style="margin-bottom:14px">
+          <label for="hc">Antal heat</label><input id="hc" type="number" min="2" max="10" step="1" inputmode="numeric">
+          <label for="per">Renar per heat</label><input id="per" type="number" min="2" max="12" step="1" inputmode="numeric">
+        </div>
+        <p class="note" id="plan-note" style="margin:-6px 0 14px"></p>
+        <span class="label" style="font-weight:700">Loppets längd</span>
         <div class="dur"><input type="range" id="dur" min="5" max="60" step="1" aria-label="Ungefär hur många sekunder ett lopp tar"><output id="dur-o" for="dur"></output></div>
         <p class="note">Ungefär hur länge renarna springer. Gäller både heat och finaler.</p>
       </section>
@@ -142,12 +151,13 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
       </section>
       <section class="card" aria-labelledby="h-ppl">
         <h2 id="h-ppl">Deltagare</h2>
-        <label for="names" class="note" style="display:block;margin:0 0 6px">Ett namn per rad. Minst 10, så att varje heat får minst två renar.</label>
-        <textarea id="names" spellcheck="false"></textarea>
+        <div id="ppl-manual"><label for="names" class="note" style="display:block;margin:0 0 6px">Ett namn per rad. Utan mobilstyrning springer renarna av sig själva.</label>
+        <textarea id="names" spellcheck="false"></textarea></div>
+        <div id="ppl-mob" hidden><p class="note" style="margin:0 0 8px">De som har skannat QR-koden och skrivit sitt namn. Bara de är med när du lottar.</p><ul class="chips" id="chips"></ul></div>
         <p class="note flag" id="ex-note" hidden>Det här är exempelnamn. Byt ut dem mot era egna.</p>
         <p class="note" id="ppl-note"></p>
         <div class="ctl" style="margin-top:10px">
-          <button class="btn" id="draw" type="button">Lotta nya heat</button>
+          <button class="btn" id="draw" type="button">Lotta heat</button>
           <button class="btn warn" id="reset" type="button">Börja om</button>
         </div>
         <p class="note">Sparas i den här webbläsaren.</p>
@@ -160,7 +170,8 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
 <script src="net.js"></script>
 <script>
 {
-const HEATS = 5, KEY = 'renracet-v1';
+const KEY = 'renracet-v1';
+const HC = () => Math.min(10, Math.max(2, S.hc || 5)), PER = () => Math.min(12, Math.max(2, S.per || 5));
 const SAMPLE = ['Anna','Björn','Cecilia','David','Elin','Fredrik','Greta','Hampus','Ida','Johan','Karin','Lars','Maja','Nils','Olivia','Per','Rebecka','Simon','Tove','Viktor'];
 const COLORS = ['#c62f3a','#1f6b4c','#e9b43c','#2f6fb3','#8e3ea8','#e0702a','#17867f','#b0346b','#5b6b2e','#3c4fa0','#a8452a','#2b8a3e'];
 const $ = id => document.getElementById(id);
@@ -175,22 +186,24 @@ function load() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function drawHeats() {
-  const ids = shuffle(S.names.map((_, i) => i));
-  S.heats = Array.from({ length: HEATS }, () => []);
-  ids.forEach((id, k) => S.heats[k % HEATS].push(id));
+  const all = shuffle(S.names.map((_, i) => i)), n = HC(), ids = all.slice(0, n * PER());
+  S.out = all.slice(n * PER());
+  S.heats = Array.from({ length: n }, () => []);
+  ids.forEach((id, k) => S.heats[k % n].push(id));
   S.res = {};
 }
 
 // the running order: five heats, then the consolation final, then the A final
-const STAGES = ['h0','h1','h2','h3','h4','c','a'];
-const stageName = k => k === 'a' ? 'A-finalen' : k === 'c' ? 'Tröstfinalen' : 'Heat ' + (+k[1] + 1);
+const stages = () => S.heats.map((_, i) => 'h' + i).concat(S.heats.length ? ['c', 'a'] : []);
+const stageName = k => k === 'a' ? 'A-finalen' : k === 'c' ? 'Tröstfinalen' : 'Heat ' + (+k.slice(1) + 1);
+const regPhase = () => !!(net && !S.keys);
 function field(k) {
-  if (k[0] === 'h') return S.heats[+k[1]] || [];
+  if (k[0] === 'h') return S.heats[+k.slice(1)] || [];
   const hs = S.heats.map((_, i) => S.res['h' + i]);
   if (hs.some(r => !r)) return [];
   return k === 'a' ? hs.map(r => r[0]) : hs.map(r => r[r.length - 1]);
 }
-const current = () => STAGES.find(k => !S.res[k]) || null;
+const current = () => regPhase() ? null : stages().find(k => !S.res[k]) || null;
 const nm = id => S.names[id] ?? '?';
 const prize = k => (S.prizes[k] || '').trim();
 
@@ -282,7 +295,7 @@ function deer(x, y, s, ph, col, num, lead) {
 }
 function paint(t) {
   if (!W) return;
-  const k = current(), ids = race ? race.runners.map(r => r.id) : field(k || 'a');
+  const k = current(), ids = race ? race.runners.map(r => r.id) : regPhase() ? [] : field(k || 'a');
   const n = Math.max(2, ids.length || 4);
   bg(n, t);
   const { top, lh, x0, x1, lab } = geo(n), s = lh / 52;
@@ -297,7 +310,7 @@ function paint(t) {
     if (connected(id)) { ctx.fillStyle = '#1f9d5c'; ctx.beginPath(); ctx.arc(x0 - 12, y + lh / 2, Math.max(4, lh * .08), 0, 7); ctx.fill(); }
     deer(x0 + pos * (x1 - x0) - 4 * s, y + lh - 5, s, r ? r.ph : 0, COLORS[i % COLORS.length], i + 1, (lead && r === lead) || (r && r.place === 1));
   });
-  if (!ids.length) { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText('Lägg till deltagare och lotta heaten', W / 2, top + 50); }
+  if (!ids.length) { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText(regPhase() ? 'Skanna QR-koden och skriv ditt namn för att vara med' : 'Lägg till deltagare och lotta heaten', W / 2, top + 50); }
   if (!reduce) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
 }
 let idle = 0;
@@ -354,9 +367,11 @@ function finish() {
 
 
 // ---------- phones (Firebase Realtime Database) ----------
-let net = null, netOk = false, here = {}, seen = {}, taps = {}, lastState = '', lastMeta = '', streams = [], shownRes = null;
+let net = null, netOk = false, players = {}, pseen = {}, here = {}, seen = {}, taps = {}, lastState = '', lastMeta = '', streams = [], shownRes = null;
 const need = () => Math.max(20, Math.round(dur() * 6));
-function connected(id) { return !!(net && seen[id] && Date.now() - seen[id] < 12000); }
+function pConnected(key) { return !!(net && pseen[key] && Date.now() - pseen[key] < 12000); }
+function connected(id) { const key = S.keys && S.keys[id]; return !!key && pConnected(key); }
+function activePlayers() { return Object.keys(players).filter(k => players[k] && players[k].name).map(k => ({ key: k, name: String(players[k].name).replace(/\s+/g, ' ').trim().slice(0, 30), j: +players[k].j || 0 })).filter(p => p.name).sort((a, b) => a.j - b.j || a.name.localeCompare(b.name, 'sv')); }
 function bigText(txt, a) {
   ctx.save(); ctx.globalAlpha = a == null ? 1 : Math.max(0, a);
   ctx.font = `800 ${Math.round(H * .32)}px Nunito,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -365,11 +380,11 @@ function bigText(txt, a) {
 }
 function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); return u.href; }
 function mobUi() {
-  const n = S.names.filter((_, i) => connected(i)).length;
+  const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
     : !net ? 'Adressen ser inte ut som en Firebase-databas. Den slutar på firebasedatabase.app eller firebaseio.com.'
     : !netOk ? 'Ansluter… Kontrollera adressen och databasens regler om det dröjer.'
-    : `Uppkopplad. Rumskod ${S.room}. ${n} av ${S.names.length} har anslutit med mobilen.`;
+    : `Uppkopplad. Rumskod ${S.room}. ${n} mobiler anslutna just nu.`;
   $('qr').hidden = !net;
   if (net) {
     const url = phoneUrl();
@@ -378,14 +393,16 @@ function mobUi() {
   }
 }
 function connect() {
-  streams.forEach(x => x.close()); streams = []; here = {}; seen = {}; taps = {}; lastState = ''; lastMeta = ''; netOk = false;
+  streams.forEach(x => x.close()); streams = []; players = {}; pseen = {}; here = {}; seen = {}; taps = {}; lastState = ''; lastMeta = ''; netOk = false;
   net = S.db ? RenNet(S.db) : null;
   if (net) {
     if (!S.room) S.room = Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
     save();
-    streams.push(net.listen(`rooms/${S.room}/here`, d => {
-      d = d || {};
-      for (const k in d) { if (d[k] == null) continue; const j = JSON.stringify(d[k]); if (here[k] !== j) { here[k] = j; seen[k] = Date.now(); } }
+    streams.push(net.listen(`rooms/${S.room}/players`, d => {
+      d = d && typeof d === 'object' ? d : {}; const before = Object.keys(players).length;
+      for (const k in d) { if (!d[k] || !/^[a-z0-9]{6,20}$/i.test(k)) continue; const j = JSON.stringify(d[k]); if (here[k] !== j) { here[k] = j; pseen[k] = Date.now(); } }
+      players = {}; for (const k in d) if (d[k] && /^[a-z0-9]{6,20}$/i.test(k)) players[k] = d[k];
+      if (!race && (regPhase() || Object.keys(players).length !== before)) render();
     }, on => { netOk = on; mobUi(); }));
     streams.push(net.listen(`rooms/${S.room}/taps`, d => { taps = d || {}; }));
   }
@@ -393,27 +410,30 @@ function connect() {
 }
 function pushState() {
   if (!net) return;
-  const meta = JSON.stringify(S.names);
-  if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, { names: S.names }).catch(() => { lastMeta = ''; }); }
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [] }, meta = JSON.stringify(mo);
+  if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run };
   else if (shownRes) {
     const { k, order } = shownRes, tags = {};
     order.forEach((id, i) => { const t = tagText(k, i, order.length); if (t) tags['p' + id] = t; });
     st = { stage: k, label: stageName(k), runners: order, status: 'done', order, tags, run: 0 };
+  } else if (regPhase()) {
+    st = { stage: 'reg', label: 'Anmälan', runners: [], status: 'reg', run: 0 };
   } else {
     const k = current();
     st = k ? { stage: k, label: stageName(k), runners: field(k), status: 'lobby', run: 0 } : { stage: 'end', label: '', runners: [], status: 'finished', run: 0 };
   }
   if (st.status !== 'finished') {
-    const i = STAGES.indexOf(st.stage);
-    const nk = st.status === 'done' ? current() : STAGES.slice(i + 1).find(x => !S.res[x] && field(x).length);
+    const i = stages().indexOf(st.stage);
+    const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   net.put(`rooms/${S.room}/state`, st).catch(() => { lastState = ''; });
 }
-setInterval(() => { if (net) mobUi(); }, 1000);
+setInterval(() => { if (net) { mobUi(); if (!race) { const j = JSON.stringify(activePlayers().map(p => pConnected(p.key))); if (j !== lastConn) { lastConn = j; render(); } } } }, 1000);
+let lastConn = '';
 
 // ---------- result card ----------
 function tagText(k, i, n) {
@@ -448,25 +468,32 @@ function card(k) {
   return `<div class="heat${cur ? ' cur' : ''}${k === 'a' ? ' fin' : ''}"><h3>${stageName(k)}<small>${res ? 'Klart' : cur ? 'På tur' : n ? n + ' renar' : ''}</small></h3>${body}</div>`;
 }
 function render() {
-  $('heats').innerHTML = STAGES.slice(0, 5).map(card).join('');
+  $('heats').innerHTML = regPhase() ? '<p class="note" style="margin:0">Heaten lottas när alla har anmält sig via mobilen.</p>' : S.heats.map((_, i) => card('h' + i)).join('') + (S.out && S.out.length ? `<div class="heat"><h3>Fick inte plats<small>${S.out.length}</small></h3><ol>${S.out.map(id => `<li><span class="n">${esc(nm(id))}</span></li>`).join('')}</ol></div>` : '');
   $('finals').innerHTML = card('c') + card('a');
   const k = current(), n = k ? field(k).length : 0;
-  $('now-t').textContent = k ? stageName(k) : 'Racet är klart';
-  $('now-s').textContent = !S.heats.length ? 'Fyll i deltagare och lotta heaten.'
+  const reg = regPhase(), joined = activePlayers().length;
+  $('now-t').textContent = reg ? 'Anmälan pågår' : k ? stageName(k) : 'Racet är klart';
+  $('now-s').textContent = reg ? `${joined} har anmält sig via mobilen. Lotta heaten när alla är med (${HC()} heat med upp till ${PER()} renar).`
+    : !S.heats.length ? 'Fyll i deltagare och lotta heaten.'
     : !k ? 'God jul! Se prispallen nedan.'
     : k === 'a' ? 'Heatvinnarna gör upp om första, andra och tredje pris.'
     : k === 'c' ? 'De som kom sist i sina heat kör om tröstpriset.'
     : `${n} renar. Vinnaren går till A-finalen, den sista till tröstfinalen.`;
   if (k && document.body.classList.contains('tv')) $('now-s').textContent += ' Tryck mellanslag för att starta.';
+  $('draw2').hidden = !reg; $('go').hidden = reg;
   $('go').disabled = !k || n < 2 || !!race;
   $('go').textContent = k === 'a' ? 'Starta A-finalen' : k === 'c' ? 'Starta tröstfinalen' : 'Starta loppet';
-  $('undo').disabled = !STAGES.some(s => S.res[s]) || !!race;
+  $('undo').disabled = !stages().some(s => S.res[s]) || !!race;
   const a = S.res.a || [];
   $('podium').innerHTML = [1, 0, 2].map(i => `<div class="pod p${i + 1}"><div class="nm">${a[i] != null ? esc(nm(a[i])) : '–'}</div><div class="st">${i + 1}<div class="pr">${esc(prize('p' + (i + 1)))}</div></div></div>`).join('')
     + `<div style="grid-column:1/-1;text-align:center;font-size:14px;color:var(--muted)">Tröstpris: <b style="color:var(--ink)">${S.res.c ? esc(nm(S.res.c[0])) : '–'}</b></div>`;
-  $('ex-note').hidden = !S.sample;
-  const c = S.names.length;
-  $('ppl-note').textContent = c < 10 ? `${c} deltagare. Det behövs minst 10.` : `${c} deltagare, ${c % HEATS ? Math.floor(c / HEATS) + '–' + Math.ceil(c / HEATS) : c / HEATS} renar per heat.`;
+  $('ex-note').hidden = !S.sample || !!net;
+  $('ppl-manual').hidden = !!net; $('ppl-mob').hidden = !net;
+  const ap = activePlayers();
+  if (net) $('chips').innerHTML = ap.length ? ap.map(p => `<li class="${pConnected(p.key) ? '' : 'off'}"><i></i><span>${esc(p.name)}</span><button type="button" data-k="${esc(p.key)}" aria-label="Ta bort ${esc(p.name)}">×</button></li>`).join('') : '<li style="border:0;padding:0;font-weight:400;color:var(--muted)">Ingen har anmält sig än.</li>';
+  const c = net ? ap.length : S.names.length, slots = HC() * PER();
+  $('ppl-note').textContent = `${c} ${net ? 'anmälda' : 'deltagare'}. ` + (c < HC() * 2 ? `Det behövs minst ${HC() * 2} för ${HC()} heat.` : c > slots ? `${c - slots} får inte plats. Öka antal heat eller renar per heat.` : `Det blir ${c % HC() ? Math.floor(c / HC()) + '–' + Math.ceil(c / HC()) : c / HC()} renar per heat.`);
+  $('plan-note').textContent = `${HC()} heat × ${PER()} renar = ${slots} platser. A-finalen och tröstfinalen får ${HC()} renar var.`;
   if (!race) size();
   pushState();
 }
@@ -481,14 +508,18 @@ function confirmBtn(btn, label, fn) {
   setTimeout(() => { if (armed === btn) { armed = null; btn.textContent = btn.dataset.l; } }, 4000);
 }
 $('go').onclick = run;
-$('draw').onclick = () => {
-  const names = readNames();
-  if (names.length < 10) { $('ppl-note').textContent = `Bara ${names.length} namn. Det behövs minst 10.`; return; }
-  const go = () => { S.names = names; S.sample = S.sample && names.join() === SAMPLE.join(); drawHeats(); save(); hideRes(); render(); };
-  if (Object.keys(S.res).length) confirmBtn($('draw'), 'Säker? Resultaten nollas', go); else go();
-};
-$('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { drawHeats(); save(); hideRes(); render(); });
-$('undo').onclick = () => { const done = STAGES.filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); };
+function doDraw(btn) {
+  const ap = net ? activePlayers() : null, names = ap ? ap.map(p => p.name) : readNames();
+  if (names.length < HC() * 2) { $('ppl-note').textContent = `Bara ${names.length} ${ap ? 'anmälda' : 'namn'}. Det behövs minst ${HC() * 2} för ${HC()} heat.`; if (btn === $('draw2')) $('now-s').textContent = $('ppl-note').textContent; return; }
+  const go = () => { S.names = names; S.keys = ap ? ap.map(p => p.key) : null; S.sample = !ap && S.sample && names.join() === SAMPLE.join(); drawHeats(); save(); hideRes(); render(); };
+  if (Object.keys(S.res).length) confirmBtn(btn, 'Säker? Resultaten nollas', go); else go();
+}
+$('draw').onclick = () => doDraw($('draw'));
+$('draw2').onclick = () => doDraw($('draw2'));
+$('chips').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && net) { net.del(`rooms/${S.room}/players/${b.dataset.k}`).catch(() => {}); delete players[b.dataset.k]; render(); } };
+const bindPlan = () => ['hc', 'per'].forEach(k => { $(k).value = k === 'hc' ? HC() : PER(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
+$('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
+$('undo').onclick = () => { const done = stages().filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); };
 ['p1', 'p2', 'p3', 'c'].forEach(k => { const el = $('pz' + (k === 'c' ? 'c' : k[1])); el.value = S ? S.prizes[k] : ''; });
 function bindPrizes() { ['p1', 'p2', 'p3', 'c'].forEach(k => { const el = $('pz' + (k === 'c' ? 'c' : k[1])); el.value = S.prizes[k] || ''; el.oninput = () => { S.prizes[k] = el.value.slice(0, 60); save(); render(); }; }); }
 
@@ -511,10 +542,10 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && document.body.classList.contains('tv') && !document.fullscreenElement) setTv(false);
 });
 $('names').value = S.names.join('\n');
-bindPrizes();
+bindPrizes(); bindPlan();
 $('db').value = S.db || '';
 $('db-go').onclick = () => { S.db = $('db').value.trim(); save(); connect(); };
-$('room-new').onclick = () => { S.room = ''; connect(); };
+$('room-new').onclick = () => { S.room = ''; S.keys = null; S.res = {}; save(); connect(); };
 connect();
 render();
 idle = requestAnimationFrame(idleLoop);

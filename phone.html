@@ -30,6 +30,7 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .tap{flex:1;min-height:260px;appearance:none;border:0;border-radius:32px;font:inherit;font-weight:800;font-size:42px;color:#fff;touch-action:none;
   background:radial-gradient(circle at 50% 35%,#e5525c,var(--red) 60%,#8f1d27);box-shadow:0 10px 0 #6d141c,0 20px 40px rgba(0,0,0,.45);transition:transform .05s,box-shadow .05s}
 .tap.down{transform:translateY(8px);box-shadow:0 2px 0 #6d141c,0 8px 20px rgba(0,0,0,.45)}
+.tap:not(:disabled):active{transform:translateY(8px)}
 .tap:disabled{background:#33456f;box-shadow:0 10px 0 #1b2747;color:var(--muted);font-size:26px}
 .count{text-align:center;font-weight:800;font-size:20px;color:var(--gold);min-height:1.4em}
 .place{font-family:"Mountains of Christmas",Georgia,serif;font-size:64px;line-height:1;color:var(--gold);margin:6px 0}
@@ -50,38 +51,39 @@ const qs = new URLSearchParams(location.search), room = (qs.get('r') || '').repl
 const net = RenNet(qs.get('d'));
 const main = $('main');
 if (!net || !room) { main.innerHTML = '<div class="msg"><b class="err">Fel länk</b><span>Skanna QR-koden på tv:n igen.</span></div>'; throw 0; }
-const KEY = 'renracet-me-' + room;
-let names = null, state = null, me = null, live = false, filter = '';
-try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Number.isInteger(v.id)) me = v; } catch (e) {}
+const KEY = 'renracet-me2-' + room;
+let names = null, keys = [], state = null, me = null, live = false, editing = false;
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && /^[a-z0-9]{6,20}$/.test(v.key) && v.name) me = v; } catch (e) {}
+const myId = () => me ? keys.indexOf(me.key) : -1;
 
 let count = 0, sent = 0, busy = false, runKey = '', lastView = '';
-function tapPath() { return `rooms/${room}/taps/${state.stage}/${me.id}`; }
+function tapPath() { return `rooms/${room}/taps/${state.stage}/${myId()}`; }
 setInterval(() => {
   if (busy || !state || !me || state.status !== 'running' || count === sent) return;
   busy = true; const c = count;
   net.put(tapPath(), c).then(() => { sent = c; }).catch(() => {}).finally(() => { busy = false; });
 }, 90);
-function beat() { if (me) net.put(`rooms/${room}/here/${me.id}`, { t: { '.sv': 'timestamp' }, n: Math.random() }).catch(() => {}); }
+function beat() { if (me) net.put(`rooms/${room}/players/${me.key}`, { name: me.name, j: me.j, t: { '.sv': 'timestamp' }, n: Math.random() }).catch(() => {}); }
 setInterval(beat, 4000);
 
 const arr = v => Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : [];
-const inRace = () => state && me && arr(state.runners).map(Number).includes(me.id);
+const inRace = () => state && myId() >= 0 && arr(state.runners).map(Number).includes(myId());
 function view() {
   $('me').innerHTML = me ? `<span class="dot${live ? ' on' : ''}"></span>${esc(me.name)}<br><button id="chg" type="button">Byt namn</button>` : `<span class="dot${live ? ' on' : ''}"></span>${live ? 'Ansluten' : 'Ansluter…'}`;
-  const chg = $('chg'); if (chg) chg.onclick = () => { me = null; try { localStorage.removeItem(KEY); } catch (e) {} view(); };
-  if (!names) { set('<div class="msg"><b>Väntar på tv:n…</b><span>Spelet har inte startat än.</span></div>'); return; }
-  if (!me) { pickView(); return; }
-  if (!state) { set('<div class="msg"><b>Väntar på första loppet</b></div>'); return; }
+  const chg = $('chg'); if (chg) chg.onclick = () => { editing = true; view(); };
+  if (!me || editing) { joinView(); return; }
+  if (!state || state.status === 'reg') { set(`<div class="msg"><b>Du är anmäld!</b><span>Vänta tills heaten lottas på tv:n. Håll sidan öppen.</span></div>`); return; }
+  if (myId() < 0) { set(`<div class="msg"><b>Heaten är redan lottade</b><span>Du kom med efter lottningen. Säg till den som sköter tv:n, så kan hen lotta om.</span></div>`); return; }
   const lab = esc(state.label || '');
   if (state.status === 'finished') { set(`<div class="msg"><b>Racet är slut</b><span>God jul och tack för i kväll!</span></div>`); return; }
   if (!inRace()) {
-    const nxt = arr(state.next).map(Number).includes(me.id);
+    const nxt = arr(state.next).map(Number).includes(myId());
     set(`<div class="msg"><b>Nu kör ${lab}</b><span>Du är inte med i det här loppet.${nxt ? ' Du kör i ' + esc(state.nextLabel || 'nästa lopp') + '.' : ' Heja på de andra!'}</span></div>`);
     return;
   }
   if (state.status === 'done') {
-    const order = arr(state.order).map(Number), p = order.indexOf(me.id) + 1;
-    set(`<div class="msg"><span>${lab}</span><p class="place">${p ? p + ':a' : '–'}</p><b>${esc(state.tags && state.tags['p' + me.id] || (p === 1 ? 'Bra sprunget!' : 'Bra kämpat!'))}</b></div>`);
+    const order = arr(state.order).map(Number), p = order.indexOf(myId()) + 1;
+    set(`<div class="msg"><span>${lab}</span><p class="place">${p ? p + ':a' : '–'}</p><b>${esc(state.tags && state.tags['p' + myId()] || (p === 1 ? 'Bra sprunget!' : 'Bra kämpat!'))}</b></div>`);
     return;
   }
   const running = state.status === 'running';
@@ -104,22 +106,24 @@ function set(html, isTap) {
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
 }
-function pickView() {
-  const list = names.map((n, i) => ({ n, i })).filter(o => o.n.toLowerCase().includes(filter.toLowerCase()));
-  main.innerHTML = `<div class="msg"><b>Vem är du?</b><span>Välj ditt namn så får du styra din ren.</span></div>
-    <input id="q" placeholder="Sök ditt namn" value="${esc(filter)}" autocomplete="off">
-    <ul class="names">${list.map(o => `<li><button type="button" data-i="${o.i}">${esc(o.n)}</button></li>`).join('')}</ul>`;
+function joinView() {
   lastView = '';
-  const q = $('q'); q.oninput = () => { filter = q.value; const p = q.selectionStart; pickView(); const q2 = $('q'); q2.focus(); q2.setSelectionRange(p, p); };
-  main.querySelectorAll('.names button').forEach(b => b.onclick = () => {
-    const i = +b.dataset.i; me = { id: i, name: names[i] };
-    try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {}
-    beat(); view();
-  });
+  main.innerHTML = `<div class="msg"><b>${me ? 'Byt namn' : 'Var med i Renracet!'}</b><span>Skriv ditt namn så får du en egen ren att styra.</span></div>
+    <form id="jf" style="display:flex;flex-direction:column;gap:10px"><input id="nm" maxlength="30" placeholder="Ditt namn" autocomplete="given-name" value="${esc(me ? me.name : '')}">
+    <button class="tap" type="submit" style="flex:none;min-height:80px;font-size:28px">${me ? 'Spara' : 'Gå med'}</button></form>`;
+  const f = $('jf'), inp = $('nm');
+  if (!me) inp.focus();
+  f.onsubmit = e => {
+    e.preventDefault();
+    const n = inp.value.replace(/\s+/g, ' ').trim().slice(0, 30); if (!n) { inp.focus(); return; }
+    me = me ? { key: me.key, name: n, j: me.j } : { key: Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''), name: n, j: Date.now() };
+    try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (x) {}
+    editing = false; beat(); view();
+  };
 }
 net.listen(`rooms/${room}/meta`, d => {
-  names = d && d.names ? arr(d.names).map(String) : null;
-  if (me && names && names[me.id] !== me.name) { const j = names.indexOf(me.name); me = j >= 0 ? { id: j, name: me.name } : null; try { me ? localStorage.setItem(KEY, JSON.stringify(me)) : localStorage.removeItem(KEY); } catch (e) {} }
+  names = d && d.names ? arr(d.names).map(String) : [];
+  keys = d && d.keys ? arr(d.keys).map(String) : [];
   view();
 }, on => { live = on; if (on) beat(); view(); });
 net.listen(`rooms/${room}/state`, d => {

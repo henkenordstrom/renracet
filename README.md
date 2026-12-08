@@ -1,8 +1,8 @@
 # Renracet
 
-Julfestens renlopp för storbilds-tv. Fem heat, heatvinnarna möts i A-finalen (1:a, 2:a och 3:e pris) och de som kom sist i sina heat kör en tröstfinal.
+Julfestens renlopp för storbilds-tv. Ett valfritt antal heat, heatvinnarna möts i A-finalen (1:a, 2:a och 3:e pris) och de som kom sist i sina heat kör en tröstfinal.
 
-Varje deltagare kan styra sin egen ren från mobilen: skanna QR-koden på tv:n, välj ditt namn och tryck så snabbt du kan när loppet startar. Renar som ingen styr springer av sig själva.
+Varje deltagare anmäler sig och styr sin egen ren från mobilen: skanna QR-koden på tv:n, skriv ditt namn och tryck så snabbt du kan när loppet startar. Med mobilstyrning tävlar bara de som har anmält sig. Antal heat och renar per heat ställer du in under Upplägg.
 
 - `index.html` – tv-sidan (öppna den på datorn som är kopplad till tv:n)
 - `phone.html` – mobilsidan som QR-koden leder till
@@ -34,4 +34,4 @@ Databasen innehåller bara deltagarnas namn och antal tryck. Den som har adresse
 
 1. Fyll i deltagare och priser, ställ in loppets längd och koppla upp mot Firebase.
 2. Klicka **Storbildsläge**. Mellanslag startar loppet och går vidare till nästa.
-3. Alla skannar QR-koden en gång i början av kvällen och väljer sitt namn. Mobilen visar själv när det är dags att springa.
+3. Alla skannar QR-koden och skriver sitt namn. Ställ in antal heat och renar per heat, och klicka **Lotta heat** när alla är med. Mobilen visar själv när det är dags att springa.
