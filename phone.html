@@ -42,8 +42,8 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 <body>
 <div class="top"><h1>Renracet</h1><div class="me" id="me"></div></div>
 <main id="main"><div class="msg"><b>Ansluter…</b></div></main>
-<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 10 · <span id="dg">ingen kontakt än</span></p>
-<script src="net.js?v=10"></script>
+<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 11 · <span id="dg">ingen kontakt än</span></p>
+<script src="net.js?v=11"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -74,7 +74,7 @@ function view() {
   const chg = $('chg'); if (chg) chg.onclick = () => { editing = true; view(); };
   if (!me || editing) { joinView(); return; }
   if (!state || state.status === 'reg') { set(`<div class="msg"><b>Du är anmäld!</b><span>Vänta tills anmälan stängs och kvalet börjar. Håll sidan öppen.</span></div>`); return; }
-  if (myId() < 0) { set(`<div class="msg"><b>Anmälan är stängd</b><span>Du anmälde dig efter att racet började. Säg till den som sköter tv:n, så kan hen öppna anmälan igen med Börja om.</span></div>`); return; }
+  if (myId() < 0) { set(`<div class="msg"><b>Anmälan är stängd</b><span>Du anmälde dig efter att racet började. Säg till den som sköter tv:n, så kan hen öppna anmälan igen.</span></div>`); return; }
   const lab = esc(state.label || '');
   if (state.status === 'finished') { set(`<div class="msg"><b>Racet är slut</b><span>God jul och tack för i kväll!</span></div>`); return; }
   if (!inRace()) {
@@ -126,7 +126,7 @@ function joinView() {
 const stab = v => Array.isArray(v) ? '[' + v.map(stab).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stab(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
 function onState(d) {
   const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
-  if (d && d.v && d.v !== 10) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 11) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   if (d && d.keys) keys = arr(d.keys).map(String);
   state = d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';

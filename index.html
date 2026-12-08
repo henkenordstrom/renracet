@@ -120,7 +120,7 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
   <div class="now">
     <div><b id="now-t">Heat 1</b><br><span id="now-s"></span><br><small id="diag" style="color:var(--muted);font-size:12.5px"></small></div>
     <div class="qr" id="qr" hidden><img id="qr-img" alt="QR-kod: skanna för att styra din ren med mobilen"><span>Skanna och styr<br>din ren med mobilen<br><b id="qr-code"></b></span></div>
-    <div class="ctl"><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><button class="btn go" id="go" type="button">Starta loppet</button></div>
+    <div class="ctl"><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><button class="btn go" id="go" type="button">Starta loppet</button></div>
   </div>
 
   <div class="cols">
@@ -185,18 +185,18 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
       <h3 id="h-ppl2">Deltagare</h3>
       <div id="ppl-manual"><label for="names" class="note" style="display:block;margin:0 0 6px">Utan mobilstyrning: ett namn per rad. Renarna springer av sig själva.</label>
       <textarea id="names" spellcheck="false"></textarea></div>
-      <p class="note" id="ppl-mob" hidden>Med mobilstyrning är bara de som anmäler sig via QR-koden med.</p>
+      <p class="note" id="ppl-mob" hidden>Med mobilstyrning är bara de som anmäler sig via QR-koden med. Anmälan öppnas och stängs med knapparna bredvid QR-koden.</p>
       <div class="ctl" style="margin-top:10px">
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>
       </div>
-      <p class="note">Sparas i den här webbläsaren. Version 10.</p>
+      <p class="note">Sparas i den här webbläsaren. Version 11.</p>
     </section>
   </div>
 </div>
 
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=10"></script>
+<script src="net.js?v=11"></script>
 <script>
 {
 const KEY = 'renracet-v1';
@@ -432,7 +432,7 @@ function bigText(txt, a) {
   ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
 }
-function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '10'); return u.href; }
+function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '11'); return u.href; }
 function mobUi() {
   const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
@@ -483,7 +483,7 @@ setInterval(() => {
 function diag(t, bad) { const d = $('diag'); d.textContent = t; d.style.color = bad ? 'var(--red)' : ''; }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 10 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 11 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run };
@@ -502,7 +502,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
-  st.keys = S.keys || []; st.v = 10;
+  st.keys = S.keys || []; st.v = 11;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });
@@ -565,7 +565,7 @@ function render() {
     : k === 'c' ? `${n} renar. Vinnaren får C-finalens pris.`
     : `${n} renar. 1:an och 2:an går till A-finalen, 3:an och 4:an till B-finalen, resten till C-finalen.`;
   if (k && document.body.classList.contains('tv')) $('now-s').textContent += ' Tryck mellanslag för att starta.';
-  $('draw2').hidden = !reg; $('go').hidden = reg; $('draw2').textContent = sg ? 'Ställ upp renarna' : 'Stäng anmälan'; if (armed !== $('draw')) $('draw').textContent = net ? 'Stäng anmälan' : sg ? 'Ställ upp renarna' : 'Börja med kvalet';
+  $('draw2').hidden = !reg; $('go').hidden = reg; $('open-reg').hidden = !net || reg; $('open-reg').disabled = !!race; $('draw').hidden = !!net; if (armed !== $('open-reg')) $('open-reg').textContent = 'Öppna anmälan'; $('draw2').textContent = sg ? 'Ställ upp renarna' : 'Stäng anmälan'; if (armed !== $('draw')) $('draw').textContent = net ? 'Stäng anmälan' : sg ? 'Ställ upp renarna' : 'Börja med kvalet';
   $('go').disabled = !k || n < 1 || !!race;
   $('go').textContent = k ? 'Starta ' + (/^[A-C]-/.test(stageName(k)) ? stageName(k) : stageName(k).toLowerCase()) : 'Starta loppet';
   $('undo').disabled = !stages().some(s => S.res[s]) || !!race;
@@ -605,6 +605,8 @@ function doDraw(btn) {
 }
 $('draw').onclick = () => { doDraw($('draw')); if (!$('set').hidden && S.pool && !armed) closeSet(); };
 $('draw2').onclick = () => doDraw($('draw2'));
+function openReg() { if (!net || race) return; S.keys = null; S.res = {}; save(); hideRes(); render(); }
+$('open-reg').onclick = () => Object.keys(S.res).length ? confirmBtn($('open-reg'), 'Säker? Resultaten nollas', openReg) : openReg();
 $('chips').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && net) { net.del(`rooms/${S.room}/players/${b.dataset.k}`).catch(() => {}); delete players[b.dataset.k]; render(); } };
 const bindPlan = () => ['hc'].forEach(k => { $(k).value = HC(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
 $('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
