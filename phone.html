@@ -55,6 +55,10 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .adm button.sec{background:#3b2a52}
 .adm small{color:#d9b8f2}
 .hint{background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;font-size:15px;margin-top:10px}
+.info{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+.info .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800}
+.info .pl{font-size:26px;color:var(--gold)}.info .st{color:var(--muted);font-size:15px}
+.info .bar{height:14px;border-radius:7px;background:#0b1630;overflow:hidden}.info .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pine),#3ccf7f);border-radius:7px;transition:width .15s}
 .count{text-align:center;font-weight:800;font-size:20px;color:var(--gold);min-height:1.4em}
 .place{font-family:"Mountains of Christmas",Georgia,serif;font-size:64px;line-height:1;color:var(--gold);margin:6px 0}
 .err{color:#ff9a9f}
@@ -67,8 +71,8 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 <div id="fsh"></div>
 <main id="main"><div class="msg"><b>Ansluter…</b></div></main>
 <div id="adm"></div>
-<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 16 · <span id="dg">ingen kontakt än</span></p>
-<script src="net.js?v=16"></script>
+<p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version 17 · <span id="dg">ingen kontakt än</span></p>
+<script src="net.js?v=17"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -143,6 +147,19 @@ function admView() {
   });
 }
 
+const myDone = () => !!(state && state.need && state.status === 'running' && count >= +state.need);
+const ord = n => n + (n === 1 || n === 2 ? ':a' : ':e');
+function prog() {
+  const el = $('info'); if (!el || !state || !/running|countdown/.test(state.status)) { if (el) el.innerHTML = ''; return; }
+  const need = +state.need || 0, live = arr(state.live).map(Number), me_ = myId(), fin = +state.fin || 0, p = live.indexOf(me_) + 1, n = arr(state.runners).length;
+  const done = myDone() || (p && p <= fin), left = Math.max(0, need - count), unit = state.ctrl === 'beat' || state.ctrl === 'zone' ? 'steg' : 'tryck';
+  const place = state.status === 'countdown' ? 'Snart start' : p && p <= fin ? `I mål som ${ord(p)}!` : done ? 'I mål!' : p ? `Plats ${p} av ${n}` : `${n} renar`;
+  el.innerHTML = `<div class="row"><span class="pl">${place}</span><span class="st">${need ? (done ? 'Klart!' : `${left} ${unit} kvar`) : count + ' ' + unit}</span></div>`
+    + (need ? `<div class="bar"><i style="width:${Math.min(100, count / need * 100).toFixed(1)}%"></i></div><div class="st">${Math.min(count, need)} av ${need} ${unit}</div>` : '');
+  const b = $('tap');
+  if (b && done && !b.disabled) { b.disabled = true; b.textContent = 'I MÅL!'; const r = $('ring'); if (r) r.style.display = 'none'; const t = $('tgt'); if (t) t.style.display = 'none'; }
+}
+
 function view() {
   admView();
   $('me').innerHTML = me ? `<span class="dot${live ? ' on' : ''}"></span>${esc(me.name)}<br><button id="chg" type="button">Byt namn</button>` : `<span class="dot${live ? ' on' : ''}"></span>${live ? 'Ansluten' : 'Ansluter…'}`;
@@ -167,33 +184,36 @@ function view() {
     set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck när markören är i det gröna!' : state.status === 'countdown' ? 'Gör dig redo… träffa den gröna zonen.' : 'Du är med! Den här gången gäller det att träffa den gröna zonen.'}</span></div>
     <div class="zbar" id="zbar"><div class="y" id="zy"></div><div class="g" id="zg"></div><div class="c" id="zc"></div><div class="m" id="zm"></div></div>
     <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'TRYCK!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
-    <p class="fb" id="fb"></p><p class="count" id="cnt">${running ? count + ' steg' : ''}</p>`, true);
+    <p class="fb" id="fb"></p><div class="info" id="info"></div>`, true);
     zoneDraw(); if (running) startZone();
     return;
   }
   if (beatMode()) {
     set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck när ringen når den gröna ramen!' : state.status === 'countdown' ? 'Gör dig redo… tryck i takt med pulsen.' : 'Du är med! Den här gången gäller det att trycka i takt.'}</span></div>
     <div class="tapw"><div class="tgt" id="tgt"></div><div class="ring" id="ring"></div><button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'I TAKT!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button></div>
-    <p class="fb" id="fb"></p><p class="count" id="cnt">${running ? count + ' steg' : ''}</p>`, true);
+    <p class="fb" id="fb"></p><div class="info" id="info"></div>`, true);
     if (running || (state.status === 'countdown' && state.beatAt)) startBeat();
     return;
   }
   set(`<div class="msg"><b>${lab}</b><span>${running ? 'Tryck så snabbt du kan!' : state.status === 'countdown' ? 'Gör dig redo…' : 'Du är med! Vänta på start.'}</span></div>
     <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'SPRING!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>
-    <p class="count" id="cnt">${running ? count + ' tryck' : ''}</p>`, true);
+    <div class="info" id="info"></div>`, true);
 }
 function set(html, isTap) {
+  setView(html, isTap); if (isTap) prog();
+}
+function setView(html, isTap) {
   const key = isTap ? 'tap:' + state.stage + state.status + (state.ctrl || '') : html;
   if (key === lastView) return;
   lastView = key; main.innerHTML = html;
   const b = $('tap');
   if (b) {
     b.addEventListener('pointerdown', e => {
-      e.preventDefault(); unlock(); if (b.disabled) return;
+      e.preventDefault(); unlock(); if (b.disabled || myDone()) return;
       b.classList.add('down');
       if (beatMode()) { beatTap(); return; }
       if (zoneMode()) { zoneTap(); return; }
-      count++; $('cnt').textContent = count + ' tryck';
+      count++; prog();
       if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('down')));
@@ -236,7 +256,7 @@ function beatTap() {
   }
   count += pts;
   if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
-  $('cnt').textContent = count + ' steg';
+  prog();
 }
 
 // ---------- träffa gröna zonen ----------
@@ -267,7 +287,7 @@ function zoneTap() {
   if (pts) { zc = .2 + Math.random() * .6; zoneDraw(); }
   count += pts;
   if (fb) { fb.textContent = txt; fb.className = 'fb ' + cls; }
-  $('cnt').textContent = count + ' steg';
+  prog();
 }
 
 function joinView() {
@@ -289,7 +309,7 @@ function joinView() {
 const stab = v => Array.isArray(v) ? '[' + v.map(stab).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stab(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
 function onState(d) {
   const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
-  if (d && d.v && d.v !== 16) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
+  if (d && d.v && d.v !== 17) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   if (d && d.keys) keys = arr(d.keys).map(String);
   state = d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';

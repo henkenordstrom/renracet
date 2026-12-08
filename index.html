@@ -204,14 +204,14 @@ body.tv .qr img{width:170px;height:170px}body.tv .qr span{font-size:22px}body.tv
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>
       </div>
-      <p class="note">Sparas i den här webbläsaren. Version 16.</p>
+      <p class="note">Sparas i den här webbläsaren. Version 17.</p>
     </section>
   </div>
 </div>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=16"></script>
+<script src="net.js?v=17"></script>
 <script>
 {
 const KEY = 'renracet-v1';
@@ -409,7 +409,7 @@ function step(ts) {
   race.runners.forEach(r => {
     if (r.place) { r.pos += dt * .3 / dur(); r.ph += dt * 6; return; }
     if (r.mob) {
-      const tk = race.k + '-' + race.run, tp = taps[tk] && taps[tk][r.id] || 0, target = Math.min(1.001, (+tp || 0) / need());
+      const tk = race.k + '-' + race.run, tp = taps[tk] && taps[tk][r.id] || 0, target = (+tp || 0) >= need() ? 1.01 : (+tp || 0) / need();
       const d = Math.max(0, (target - r.pos) * Math.min(1, dt * 6));
       r.pos += d; r.ph += d * dur() * 12 + (d > 0 ? dt * 2 : 0);
       if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; r.time = t; }
@@ -424,6 +424,7 @@ function step(ts) {
   if (race.order.length < race.runners.length && ((race.tFirst && t - race.tFirst > Math.max(8, dur() * 1.5)) || t > Math.max(90, dur() * 8))) {
     race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
   }
+  if (ts - (race.liveAt || 0) > 500) { race.liveAt = ts; pushState(); }
   paint(t); beatPulse(); if (t < .8 && race.runners.some(r => r.mob)) bigText('KÖR!', 1 - t / .8);
   if (race.order.length < race.runners.length) requestAnimationFrame(step);
   else setTimeout(finish, 700);
@@ -544,7 +545,7 @@ function bigText(txt, a) {
   ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
 }
-function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '16'); return u.href; }
+function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', '17'); return u.href; }
 function mobUi() {
   const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
@@ -630,10 +631,10 @@ setInterval(() => {
 function diag(t, bad) { const d = $('diag'); d.textContent = t; d.style.color = bad ? 'var(--red)' : ''; }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 16 }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 17 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
-  if (race) { st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run }; if (race.beatAt) { st.beatAt = race.beatAt; st.beatSnd = S.sound !== false; } }
+  if (race) { st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run }; if (race.beatAt) { st.beatAt = race.beatAt; st.beatSnd = S.sound !== false; } st.need = race.need; st.fin = race.order.length; st.live = race.order.concat(race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).map(r => r.id)); }
   else if (shownRes) {
     const { k, order } = shownRes, tags = {};
     order.forEach((id, i) => { const t = tagText(k, i, order.length); if (t) tags['p' + id] = t; });
@@ -649,7 +650,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
-  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = 16;
+  st.keys = S.keys || []; st.ctrl = CTRL(); st.v = 17;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });
@@ -732,7 +733,7 @@ function render() {
   const c = net ? ap.length : S.names.length, slots = sg ? 30 : 60, per = c / HC();
   $('ppl-note').textContent = `${c} ${net ? 'anmälda' : 'deltagare'}. ` + (c < minPlayers() ? `Det behövs minst ${minPlayers()}.` : c > slots ? `${c - slots} får inte plats (högst ${slots}).` : sg ? 'Alla kör i samma lopp.' : `Kvalet med alla, sedan ${HC()} heat med ${Number.isInteger(per) ? per : Math.floor(per) + '–' + Math.ceil(per)} renar.`);
   $('plan-note').textContent = sg ? 'Alla anmälda kör i samma lopp, upp till 30 renar. De tre första får priserna.' : `Kvalet: alla kör samtidigt och seedas till ${HC()} heat. I varje heat går 1:an och 2:an till A-finalen, 3:an och 4:an till B-finalen och resten till C-finalen. Med 25 deltagare och 5 heat blir det 10 renar i A, 10 i B och 5 i C.`;
-  $('taps-note').textContent = `Varje lopp slumpar ett antal steg mellan ${TMIN()} och ${TMAX()}. Ingen vet exakt hur långt det är. Med Tryck snabbt är ett tryck ett steg. Med mobilstyrning springer en ren bara när någon trycker.`;
+  $('taps-note').textContent = `Varje lopp slumpar ett antal steg mellan ${TMIN()} och ${TMAX()}. Mobilen visar placering och hur långt det är kvar. Med Tryck snabbt är ett tryck ett steg. Med mobilstyrning springer en ren bara när någon trycker.`;
   if (!race) size();
   pushState();
 }
