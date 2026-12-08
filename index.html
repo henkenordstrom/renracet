@@ -410,7 +410,7 @@ function connect() {
 }
 function pushState() {
   if (!net) return;
-  const mo = { names: S.keys ? S.names : [], keys: S.keys || [] }, meta = JSON.stringify(mo);
+  const mo = { names: S.keys ? S.names : [], keys: S.keys || [], v: 3 }, meta = JSON.stringify(mo);
   if (meta !== lastMeta) { lastMeta = meta; net.put(`rooms/${S.room}/meta`, mo).catch(() => { lastMeta = ''; }); }
   let st;
   if (race) st = { stage: race.k, label: stageName(race.k), runners: race.runners.map(r => r.id), status: race.status, run: race.run };
