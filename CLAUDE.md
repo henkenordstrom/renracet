@@ -50,3 +50,6 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 
 ## Lägga till ett styrsätt
 Lägg namnet i `CTRLS` i `js/tv/controls.js`, en fil i `js/phone/` som ökar `count` och anropar `prog()`, en gren i `view()` i `js/phone/view.js` och filen i listan i `phone.html`. Lägg till ett test i `tests/`.
+
+## Slump och nödläge
+Styrsättet `auto` (Slump) låter renarna springa själva med samma slumpmodell som renar utan mobil i `step()`. `S.autoAll` (kryssrutan Nödläge under Styrning) gör att `CTRL()` ger `auto` för alla lopp. Mobilen visar då bara placeringen (`state.ctrl === 'auto'` i `js/phone/view.js`). Uppvärmning går inte att starta i Slump.

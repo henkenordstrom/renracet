@@ -6,6 +6,7 @@ function prog() {
   const need = +state.need || 0, live = arr(state.live).map(Number), me_ = myId(), fin = +state.fin || 0, p = live.indexOf(me_) + 1, n = arr(state.runners).length;
   const done = myDone() || (p && p <= fin), left = Math.max(0, need - count), unit = state.ctrl && state.ctrl !== 'tap' ? 'steg' : 'tryck';
   const place = state.warm ? (done ? 'Bra jobbat!' : 'Uppvärmning') : state.status === 'countdown' ? 'Snart start' : p && p <= fin ? `I mål som ${ord(p)}!` : done ? 'I mål!' : p ? `Plats ${p} av ${n}` : `${n} renar`;
+  if (state.ctrl === 'auto') { el.innerHTML = `<div class="row"><span class="pl">${place}</span><span class="st">${n} renar</span></div>`; return; }
   el.innerHTML = (state.warm && done ? '<div class="row"><span class="st">Nu vet du hur det går till! Vänta på start.</span><button type="button" class="fs" id="again">Öva igen</button></div>' : '') + `<div class="row"><span class="pl">${place}</span><span class="st">${need ? (done ? 'Klart!' : `${left} ${unit} kvar`) : count + ' ' + unit}</span></div>`
     + (need ? `<div class="bar"><i style="width:${Math.min(100, count / need * 100).toFixed(1)}%"></i></div><div class="st">${Math.min(count, need)} av ${need} ${unit}</div>` : '');
   const ag = $('again'); if (ag) ag.onclick = warmAgain;
@@ -40,6 +41,10 @@ function view() {
 function raceView(lab) {
   const running = state.status === 'running', racing = running || state.status === 'countdown';
   const hdr = msg => racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>${msg}</span></div>`;
+  if (state.ctrl === 'auto') {
+    set(`${hdr('Du är med! Den här gången springer renarna av sig själva.')}<div class="msg"><b>🦌 Heja på din ren!</b><span>Renarna springer själva i slumpvis takt. Titta på TV:n, du behöver inte trycka.</span></div>`, true);
+    return;
+  }
   if (drawMode()) {
     set(`${hdr('Du är med! Den här gången ritar du av julmönster med fingret.')}<div class="dwrap"><p class="dname" id="dname"></p><canvas id="dcv" class="dcv"></canvas></div><p class="fb" id="fb"></p>`, true);
     drawSetup(running); return;

@@ -35,10 +35,10 @@ $('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('s
 ['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
 // steering can differ between the qualifier (q), the heats or a single race (h) and the finals (f)
-const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt', color: 'Färgfällan', word: 'Ordpusslet' };
+const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt', color: 'Färgfällan', word: 'Ordpusslet', auto: 'Slump' };
 const cgrp = k => one() || !k ? 'h' : k === 'q' ? 'q' : 'abc'.includes(k) ? 'f' : 'h';
 const okC = c => CTRLS[c] ? c : '';
-const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; return okC(S['ctrl_' + cgrp(k)]) || okC(S.ctrl) || 'tap'; };
+const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; if (S.autoAll) return 'auto'; return okC(S['ctrl_' + cgrp(k)]) || okC(S.ctrl) || 'tap'; };
 const ctrlGroups = () => one() ? [['h', 'Loppet']] : [['q', 'Kvalet'], ['h', 'Heaten'], ['f', 'Finalerna']];
 function ctrlRows() {
   $('ctrl-rows').innerHTML = ctrlGroups().map(([g, l]) => `<div><div class="lbl">${l}</div><div class="seg" role="group" aria-label="Styrning i ${l.toLowerCase()}">${Object.keys(CTRLS).map(c => `<button type="button" data-g="${g}" data-c="${c}" aria-pressed="${CTRL(g === 'q' ? 'q' : g === 'f' ? 'a' : 'h0') === c}">${CTRLS[c]}</button>`).join('')}</div></div>`).join('');
@@ -69,6 +69,7 @@ addEventListener('keydown', e => {
 $('names').value = S.names.join('\n');
 bindPlan(); musInit();
 $('tscale').value = String(S.tscale || 1); $('tscale').onchange = () => { S.tscale = +$('tscale').value; save(); render(); size(); };
+$('autoall').checked = !!S.autoAll; $('autoall').onchange = () => { S.autoAll = $('autoall').checked; if (S.autoAll) warm = null; save(); render(); };
 $('lowfx').checked = !!S.lowfx; $('lowfx').onchange = () => { S.lowfx = $('lowfx').checked; save(); size(); };
 $('db').value = S.db || '';
 $('db-go').onclick = () => { S.db = $('db').value.trim(); save(); connect(); };

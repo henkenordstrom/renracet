@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 23;
+const VERSION = 24;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -89,7 +89,9 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
         <li><b>Räkna rätt:</b> en uppgift i taget med fyra svarsknappar. Rätt svar ger 4 steg, fel svar en sekunds paus.</li>
         <li><b>Färgfällan:</b> ett färgord skrivet i en annan färg, till exempel RÖD i grönt. Tryck på färgen texten har. Rätt ger 4 steg.</li>
         <li><b>Ordpusslet:</b> ett julord med omkastade bokstäver, till exempel TMOTE. Välj rätt ord bland fyra. Rätt ger 4 steg.</li>
+        <li><b>Slump:</b> renarna springer av sig själva i slumpvis takt, som på travbanan. Mobilerna behövs inte, de visar bara placeringen.</li>
       </ul>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="autoall"> Nödläge: renarna springer själva i alla lopp (om mobilerna eller nätet krånglar)</label>
       <div class="pz" id="adelay-w" style="margin-top:8px"><label for="adelay">Ljudfördröjning på TV:n (ms)</label><input id="adelay" type="number" min="0" max="600" step="10" inputmode="numeric"></div>
       <p class="note" id="adelay-n">Gäller Tryck i takt. Om trummorna på TV:n låter efter att mobilerna vibrerar eller blinkar, öka värdet tills de slår samtidigt. Börja med 0.</p>
     </section>

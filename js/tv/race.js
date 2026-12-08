@@ -174,6 +174,7 @@ function drawReg(top) {
 let warm = null;
 function toggleWarm() {
   if (race || !net) return;
+  if (!warm && CTRL(current() || (one() ? 'h0' : 'q')) === 'auto') return;
   warm = warm ? null : { ctrl: CTRL(current() || (one() ? 'h0' : 'q')), id: Date.now() % 1e6 };
   render();
 }
@@ -191,8 +192,9 @@ function run() {
   const k = current(); if (!k || race) return; audio(); warm = null;
   const ids = field(k); if (ids.length < 1) return;
   cancelAnimationFrame(idle);
-  const steer = id => !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
-  race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
+  // Slump: every reindeer runs by itself, the phones only watch
+  const auto = CTRL(k) === 'auto', steer = id => !auto && !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
+  race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob || auto ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
   race.runners = ids.map(id => ({ id, mob: steer(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 }));
   if (net) { taps = {}; net.del(`rooms/${S.room}/taps`).catch(() => {}); }
   if (anyMob && CTRL(k) === 'beat' && net) { race.beatAt = Math.round(net.now() + 3000); beatN = -7; }
@@ -234,7 +236,7 @@ function step(ts) {
     race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
   }
   if (ts - (race.liveAt || 0) > 500) { race.liveAt = ts; pushState(); }
-  paint(t); beatPulse(); if (t < .8 && race.runners.some(r => r.mob)) bigText('KÖR!', 1 - t / .8);
+  paint(t); beatPulse(); if (t < .8 && (race.runners.some(r => r.mob) || CTRL(race.k) === 'auto')) bigText('KÖR!', 1 - t / .8);
   if (race.order.length < race.runners.length) requestAnimationFrame(step);
   else { const r = race; setTimeout(() => { if (race === r) finish(); }, 700); }
 }
