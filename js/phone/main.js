@@ -20,12 +20,15 @@ function onState(d) {
   const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
   if (d && d.v && d.v !== VERSION) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   if (d && d.keys) keys = arr(d.keys).map(String);
-  state = d && d.stage ? d : null;
+  wRaw = d;
+  // warming up: everyone practises the next steering for real on their phone, but nothing is sent to the tv
+  state = d && d.warm && me ? Object.assign({}, d, { stage: 'warm', run: d.warm.id * 100 + wRound, status: 'running', ctrl: d.warm.ctrl, need: 12, runners: [], live: [], fin: 0, warm: 1, beatAt: 0 }) : d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';
   if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; combo = 0; lastB = -1; }
   view();
 }
-let lastStateJ = '';
+let lastStateJ = '', wRaw = null, wRound = 0, warmT = 0;
+function warmAgain() { warmT = 0; wRound++; lastStateJ = ''; if (wRaw) onState(wRaw); }
 const stL = net.listen(`rooms/${room}/state`, d => { dg(d); onState(d); }, on => { live = on; if (on) beat(); view(); });
 // a backstop in case the live connection has silently died
 // some networks hold back live updates, so ask directly too: several times a second while you are in a race, otherwise every few seconds

@@ -14,7 +14,7 @@ const myId = () => me ? keys.indexOf(me.key) : -1;
 let count = 0, sent = 0, busy = false, runKey = '', lastView = '';
 function tapPath() { return `rooms/${room}/taps/${state.stage}-${state.run}/${myId()}`; }
 setInterval(() => {
-  if (busy || !state || !me || state.status !== 'running' || count === sent) return;
+  if (busy || !state || !me || state.warm || state.status !== 'running' || count === sent) return;
   busy = true; const c = count;
   net.put(tapPath(), c).then(() => { sent = c; }).catch(() => {}).finally(() => { busy = false; });
 }, 100);

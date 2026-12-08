@@ -13,15 +13,16 @@ async function sendCmd(c) {
 const lc = t => /^[A-C]-/.test(t) ? t : String(t).toLowerCase();
 function admView() {
   const el = $('adm'); if (!adm) { el.innerHTML = ''; return; }
-  const st = state ? state.status : '', busy = /countdown|running/.test(st);
+  const raw = state && state.warm ? wRaw : state, st = raw ? raw.status : '', busy = /countdown|running/.test(st);
   const btns = [];
   if (st === 'reg') btns.push(['close', 'Stäng anmälan och lotta']);
-  if (st === 'lobby') btns.push(['start', 'Starta ' + lc(state.label || 'loppet')]);
-  if (st === 'done') { if (state.nextLabel) btns.push(['start', 'Starta ' + lc(state.nextLabel)]); btns.push(['next', 'Visa programmet', 1]); }
+  if (st === 'lobby') btns.push(['start', 'Starta ' + lc(raw.label || 'loppet')]);
+  if (st === 'done') { if (raw.nextLabel) btns.push(['start', 'Starta ' + lc(raw.nextLabel)]); btns.push(['next', 'Visa programmet', 1]); }
   if (busy) btns.push(['stop', 'Stoppa loppet']);
-  if ((st === 'lobby' || st === 'done' || st === 'finished') && state.canRedo) btns.push(['redo', 'Kör om senaste loppet', 1]);
+  if (!busy && st !== 'finished') btns.push(['warm', raw && raw.warm ? 'Avsluta uppvärmningen' : 'Starta uppvärmning', 1]);
+  if ((st === 'lobby' || st === 'done' || st === 'finished') && raw.canRedo) btns.push(['redo', 'Kör om senaste loppet', 1]);
   if (st === 'lobby' || st === 'done' || st === 'finished') btns.push(['open', admArm === 'open' ? 'Tryck igen: resultaten nollas' : 'Öppna anmälan igen', 1]);
-  const key = st + '|' + (state && state.label) + '|' + (state && state.nextLabel) + '|' + (state && state.canRedo) + '|' + admArm + '|' + admMsg;
+  const key = st + '|' + !!(state && state.warm) + '|' + (state && state.label) + '|' + (state && state.nextLabel) + '|' + (state && raw.canRedo) + '|' + admArm + '|' + admMsg;
   if (key === admLast) return; admLast = key;
   el.innerHTML = `<div class="adm"><h2>Admin</h2>${btns.map(([c, t, sec]) => `<button type="button" data-c="${c}" class="${sec ? 'sec' : ''}">${esc(t)}</button>`).join('') || '<small>Väntar på tv:n…</small>'}${admMsg ? `<small>${esc(admMsg)}</small>` : ''}</div>`;
   el.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => {

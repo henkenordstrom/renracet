@@ -5,9 +5,10 @@ function prog() {
   const el = $('info'); if (!el || !state || !/running|countdown/.test(state.status)) { if (el) el.innerHTML = ''; return; }
   const need = +state.need || 0, live = arr(state.live).map(Number), me_ = myId(), fin = +state.fin || 0, p = live.indexOf(me_) + 1, n = arr(state.runners).length;
   const done = myDone() || (p && p <= fin), left = Math.max(0, need - count), unit = state.ctrl && state.ctrl !== 'tap' ? 'steg' : 'tryck';
-  const place = state.status === 'countdown' ? 'Snart start' : p && p <= fin ? `I mål som ${ord(p)}!` : done ? 'I mål!' : p ? `Plats ${p} av ${n}` : `${n} renar`;
-  el.innerHTML = `<div class="row"><span class="pl">${place}</span><span class="st">${need ? (done ? 'Klart!' : `${left} ${unit} kvar`) : count + ' ' + unit}</span></div>`
+  const place = state.warm ? (done ? 'Bra jobbat!' : 'Uppvärmning') : state.status === 'countdown' ? 'Snart start' : p && p <= fin ? `I mål som ${ord(p)}!` : done ? 'I mål!' : p ? `Plats ${p} av ${n}` : `${n} renar`;
+  el.innerHTML = (state.warm && done ? '<div class="row"><span class="st">Nu vet du hur det går till! Vänta på start.</span><button type="button" class="fs" id="again">Öva igen</button></div>' : '') + `<div class="row"><span class="pl">${place}</span><span class="st">${need ? (done ? 'Klart!' : `${left} ${unit} kvar`) : count + ' ' + unit}</span></div>`
     + (need ? `<div class="bar"><i style="width:${Math.min(100, count / need * 100).toFixed(1)}%"></i></div><div class="st">${Math.min(count, need)} av ${need} ${unit}</div>` : '');
+  const ag = $('again'); if (ag) ag.onclick = warmAgain;
   const b = $('tap');
   if (done) document.querySelectorAll('.dwrap,.mwrap').forEach(e => { if (!e.classList.contains('goal')) { e.classList.add('goal'); e.innerHTML = '<p>I MÅL!</p>'; } });
   if (b && done && !b.disabled) { b.disabled = true; b.textContent = 'I MÅL!'; const r = $('ring'); if (r) r.style.display = 'none'; const t = $('tgt'); if (t) t.style.display = 'none'; }
@@ -18,6 +19,7 @@ function view() {
   $('me').innerHTML = me ? `<span class="dot${live ? ' on' : ''}"></span>${esc(me.name)}<br><button id="chg" type="button">Byt namn</button>` : `<span class="dot${live ? ' on' : ''}"></span>${live ? 'Ansluten' : 'Ansluter…'}`;
   const chg = $('chg'); if (chg) chg.onclick = () => { editing = true; view(); };
   if (!me || editing) { joinView(); return; }
+  if (state && state.warm) { raceView('Uppvärmning'); return; }
   if (!state || state.status === 'reg') { set(`<div class="msg"><b>Du är anmäld!</b><span>Vänta tills anmälan stängs och kvalet börjar. Håll sidan öppen.</span></div>`); return; }
   if (myId() < 0) { set(`<div class="msg"><b>Anmälan är stängd</b><span>Du anmälde dig efter att racet började. Säg till den som sköter tv:n, så kan hen öppna anmälan igen.</span></div>`); return; }
   const lab = esc(state.label || '');
@@ -32,6 +34,10 @@ function view() {
     set(`<div class="msg"><span>${lab}</span><p class="place">${p ? p + ':a' : '–'}</p><b>${esc(state.tags && state.tags['p' + myId()] || (p === 1 ? 'Bra sprunget!' : 'Bra kämpat!'))}</b></div>`);
     return;
   }
+  raceView(lab);
+}
+// the race controls, also used for warming up
+function raceView(lab) {
   const running = state.status === 'running', racing = running || state.status === 'countdown';
   const hdr = msg => racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>${msg}</span></div>`;
   if (drawMode()) {

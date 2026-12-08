@@ -19,10 +19,11 @@ async function onCmd(c) {
   else if (c.c === 'open' && !race && !regPhase()) openReg();
   else if (c.c === 'next' && !$('ov').hidden) $('res-next').click();
   else if (c.c === 'stop' && race) stopRace();
+  else if (c.c === 'warm' && !race) toggleWarm();
   else if (c.c === 'redo' && !race) redo();
   else if (c.c === 'start' && !race) { if (!$('ov').hidden) hideRes(); if (current()) run(); }
   else return;
-  diag(`Admin-mobilen: ${({ close: 'stängde anmälan', open: 'öppnade anmälan', next: 'gick vidare', start: 'startade loppet', stop: 'stoppade loppet', redo: 'kör om loppet' })[c.c]} ${at} ✓`);
+  diag(`Admin-mobilen: ${({ close: 'stängde anmälan', open: 'öppnade anmälan', next: 'gick vidare', start: 'startade loppet', stop: 'stoppade loppet', redo: 'kör om loppet', warm: 'startade eller avslutade uppvärmningen' })[c.c]} ${at} ✓`);
 }
 function admShow() {
   if (!net) { $('adm-note').textContent = 'Koppla upp mot databasen först.'; $('adm-box').hidden = false; $('adm-qr').hidden = true; return; }

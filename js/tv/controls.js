@@ -22,7 +22,7 @@ $('open-reg').onclick = () => Object.keys(S.res).length ? confirmBtn($('open-reg
 $('chips').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && net) { net.del(`rooms/${S.room}/players/${b.dataset.k}`).catch(() => {}); delete players[b.dataset.k]; render(); } };
 const bindPlan = () => ['hc'].forEach(k => { $(k).value = HC(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
 $('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
-$('undo').onclick = redo; $('redo').onclick = redo; $('stop').onclick = stopRace; $('final-btn').onclick = () => showFinal(false);
+$('undo').onclick = redo; $('redo').onclick = redo; $('stop').onclick = stopRace; $('final-btn').onclick = () => showFinal(false); $('warm').onclick = toggleWarm;
 
 const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = () => Math.max(TMIN(), Math.min(500, S.tmax || S.taps || 80));
 const TAPS = () => race && race.need ? race.need : Math.round((TMIN() + TMAX()) / 2), tapsText = () => TMIN() === TMAX() ? `${TMIN()}` : `${TMIN()}–${TMAX()}`;

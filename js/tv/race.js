@@ -128,6 +128,13 @@ function drawReg(top) {
     ctx.fillStyle = '#14213d'; ctx.fillText(p.name, x, y, cw - 34);
   });
 }
+// warming up: every phone practises 12 steps of the steering of the next race; nothing counts
+let warm = null;
+function toggleWarm() {
+  if (race || !net) return;
+  warm = warm ? null : { ctrl: CTRL(current() || (one() ? 'h0' : 'q')), id: Date.now() % 1e6 };
+  render();
+}
 // stops a race without a result: everyone goes back to the start of the same race
 function stopRace() {
   if (!race) return;
@@ -139,7 +146,7 @@ function redo() { if (race) return; const done = stages().filter(s => S.res[s]);
 function idleLoop(ts) { if (race) return; flakes.forEach(f => { f.y += f.v / 6; f.x += Math.sin(ts / 2000 + f.r) * .0004; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }); paint(ts / 1000); idle = requestAnimationFrame(idleLoop); }
 
 function run() {
-  const k = current(); if (!k || race) return; audio();
+  const k = current(); if (!k || race) return; audio(); warm = null;
   const ids = field(k); if (ids.length < 1) return;
   cancelAnimationFrame(idle);
   const steer = id => !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
