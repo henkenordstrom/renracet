@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 38;
+const VERSION = 39;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -79,7 +79,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
       <p class="note" id="taps-note"></p>
     </section>
     <section data-panel="ctrl" aria-label="Styrning" hidden>
-      <p class="note" style="margin-top:0">Välj hur renarna styrs i varje del av racet. Ett enskilt heat eller en final kan få en egen styrning med knappen Styrning bredvid startknappen. Med Hemlig lottas styrningen först när loppet startar, bland alla sätt där man styr med mobilen. Slump är aldrig med i lottningen.</p>
+      <p class="note" style="margin-top:0">Välj hur renarna styrs i varje del av racet. Ett enskilt heat eller en final kan få en egen styrning med knappen Styrning bredvid startknappen. Med Hemlig lottas styrningen först när loppet startar, bland de sätt du kryssat i nedan. Slump är aldrig med i lottningen.</p>
       <div id="ctrl-rows" class="crows"></div>
       <ul class="note" style="padding-left:18px">
         <li><b>Tryck snabbt:</b> varje tryck är ett steg framåt.</li>
@@ -92,6 +92,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
         <li><b>Flick:</b> som skeeball. Svep bollen uppför banan. Mitt i prick ger 6 steg, ringarna runt om 4 och 2, hålen i hörnen 8 (svåra: bollen måste nästan stanna i hålet). Tre bollar per runda, ingen slump.</li>
         <li><b>Slump:</b> renarna springer av sig själva i slumpvis takt, som på travbanan. Mobilerna behövs inte, de visar bara placeringen.</li>
       </ul>
+      <fieldset class="randset"><legend>Hemlig lottar mellan</legend><div id="rand-set"></div><p class="note" id="rand-note" style="margin:4px 0 0"></p></fieldset>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="autoall"> Nödläge: renarna springer själva i alla lopp (om mobilerna eller nätet krånglar)</label>
       <div class="pz" id="adelay-w" style="margin-top:8px"><label for="adelay">Ljudfördröjning på TV:n (ms)</label><input id="adelay" type="number" min="0" max="600" step="10" inputmode="numeric"></div>
       <p class="note" id="adelay-n">Gäller Tryck i takt. Om trummorna på TV:n låter efter att mobilerna vibrerar eller blinkar, öka värdet tills de slår samtidigt. Börja med 0.</p>

@@ -135,3 +135,4 @@ body.tv.reg .qr img{width:min(32vh,340px);height:min(32vh,340px)}body.tv.reg .qr
 .res.prog .heat h3{font-size:1.05em}.res.prog .heat h3 small{font-size:.75em}.res.prog .heat li{font-size:.95em}.res.prog .heat li .t{font-size:.6em}
 .res.prog .ey{color:var(--gold)}.res.prog .heat .wait{font-size:.85em}
 .hctip{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:2px solid var(--gold);border-radius:14px;background:color-mix(in srgb,var(--gold) 12%,transparent)}.hctip span{color:var(--ink);font-weight:700}
+.randset{margin-top:12px;border:2px solid var(--line);border-radius:14px;padding:8px 12px}.randset legend{font-weight:800;padding:0 6px}#rand-set{display:flex;flex-wrap:wrap;gap:6px 16px}#rand-set label{display:flex;gap:6px;align-items:center;font-weight:700}

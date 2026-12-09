@@ -60,6 +60,14 @@ function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.m
 const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt', color: 'Färgfällan', word: 'Ordpusslet', flick: 'Flick', auto: 'Slump', rand: 'Hemlig (lottas vid start)' };
 // what a secret draw can land on
 const RANDS = ['tap', 'beat', 'zone', 'draw', 'math', 'color', 'word', 'flick'];
+// the ones Hemlig may land on, chosen under Styrning (S.randSet); none ticked means all
+const randPool = () => { const r = (S.randSet || []).filter(c => RANDS.includes(c)); return r.length ? r : RANDS; };
+function randRows() {
+  const on = randPool();
+  $('rand-set').innerHTML = RANDS.map(c => `<label><input type="checkbox" data-r="${c}"${on.includes(c) ? ' checked' : ''}> ${CTRLS[c]}</label>`).join('');
+  $('rand-note').textContent = `${on.length} av ${RANDS.length} sätt är med i lottningen.`;
+}
+$('rand-set').onchange = e => { const c = e.target.dataset.r; if (!c) return; let r = randPool().slice(); r = e.target.checked ? r.concat(c) : r.filter(x => x !== c); if (!r.length) { e.target.checked = true; return; } S.randSet = RANDS.filter(x => r.includes(x)); save(); randRows(); };
 const cgrp = k => one() || !k ? 'h' : k === 'q' ? 'q' : 'abc'.includes(k) ? 'f' : 'h';
 const okC = c => CTRLS[c] ? c : '';
 // steering for a group in settings, and for one race: its own choice from the button by the start button, else its group
@@ -97,7 +105,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && document.body.classList.contains('tv') && !document.fullscreenElement) setTv(false);
 });
 $('names').value = S.names.join('\n');
-bindPlan(); musInit();
+bindPlan(); musInit(); randRows();
 $('tscale').value = String(S.tscale || 1); $('tscale').onchange = () => { S.tscale = +$('tscale').value; save(); render(); size(); };
 $('autoall').checked = !!S.autoAll; $('autoall').onchange = () => { S.autoAll = $('autoall').checked; if (S.autoAll) warm = null; save(); render(); };
 $('lowfx').checked = !!S.lowfx; $('lowfx').onchange = () => { S.lowfx = $('lowfx').checked; save(); size(); };

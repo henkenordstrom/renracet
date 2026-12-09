@@ -186,7 +186,7 @@ function run() {
   cancelAnimationFrame(idle);
   // Slump: every reindeer runs by itself, the phones only watch
   // Slumpa: the steering is drawn now, the phones learn it with the countdown
-  const pick = ctrlRaw(k) === 'rand' ? RANDS[Math.floor(Math.random() * RANDS.length)] : '';
+  const rp = randPool(), pick = ctrlRaw(k) === 'rand' ? rp[Math.floor(Math.random() * rp.length)] : '';
   const auto = (pick || CTRL(k)) === 'auto', steer = id => !auto && !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
   race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob || auto || pick ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
   if (pick) { race.pick = pick; race.reveal = performance.now(); }

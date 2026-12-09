@@ -12,6 +12,10 @@ const get = p => fetch(`${DB}/${p}.json`).then(r => r.json());
   await tv.waitForTimeout(2500); await tv.click('#draw2'); await tv.waitForTimeout(500);
   if (await tv.$eval('#ctrl-now', e => e.hidden)) fail('knappen syns inte');
   const opts = await tv.$$eval('#ctrl-now option', e => e.map(x => x.value)); console.log('val:', opts.join(','));
+  // Hemlig may only land on what is ticked: leave only Räkna rätt and Flick
+  await tv.click('#set-btn'); await tv.click('.tabs [data-tab=ctrl]');
+  for (const c of ['tap', 'beat', 'zone', 'draw', 'color', 'word']) await tv.uncheck(`#rand-set [data-r=${c}]`);
+  console.log('lottas mellan:', await tv.textContent('#rand-note')); await tv.click('#set-close');
   await tv.selectOption('#ctrl-now', 'rand'); await tv.waitForTimeout(2500);
   const wHidden = await tv.$eval('#warm', e => e.hidden), sub = await tv.textContent('#now-s'), ph = await ps[0].textContent('main');
   console.log('uppvärmning dold', wHidden, '|', sub.slice(-40), '|', ph.replace(/\s+/g, ' ').slice(0, 90));
@@ -20,6 +24,7 @@ const get = p => fetch(`${DB}/${p}.json`).then(r => r.json());
   const pick = await tv.evaluate(() => race && race.pick), st = await get(`rooms/${room}/state`);
   console.log('lottad:', pick, 'mobilerna fick:', st.ctrl, st.status);
   if (!pick || pick === 'rand' || st.ctrl !== pick) fail('lottningen nådde inte mobilerna');
+  if (!['math', 'flick'].includes(pick)) fail('lottningen tog ett sätt som inte var ikryssat');
   await tv.waitForTimeout(1500); await tv.screenshot({ path: pw.shots + '/styr-hemlig.png' });
   await tv.click('#stop'); await tv.click('#stop'); await tv.waitForTimeout(500);
   await tv.selectOption('#ctrl-now', 'auto'); await tv.click('#go');
