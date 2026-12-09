@@ -134,3 +134,4 @@ body.tv.reg .qr img{width:min(32vh,340px);height:min(32vh,340px)}body.tv.reg .qr
 .res.prog .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:10px 0}
 .res.prog .heat h3{font-size:1.05em}.res.prog .heat h3 small{font-size:.75em}.res.prog .heat li{font-size:.95em}.res.prog .heat li .t{font-size:.6em}
 .res.prog .ey{color:var(--gold)}.res.prog .heat .wait{font-size:.85em}
+.hctip{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:2px solid var(--gold);border-radius:14px;background:color-mix(in srgb,var(--gold) 12%,transparent)}.hctip span{color:var(--ink);font-weight:700}

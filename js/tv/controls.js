@@ -39,7 +39,9 @@ $('emg-list').onclick = e => {
   save(); render();
 };
 // run again and stop need a second click within four seconds
-$('undo').onclick = () => confirmBtn($('undo'), 'Klicka igen: kör om', redo); $('redo').onclick = () => confirmBtn($('redo'), 'Klicka igen: kör om', redo); $('stop').onclick = () => confirmBtn($('stop'), 'Klicka igen: stoppa', stopRace); $('final-btn').onclick = () => showFinal(false); $('warm').onclick = toggleWarm; $('prog-btn').onclick = showProg;
+$('undo').onclick = () => confirmBtn($('undo'), 'Klicka igen: kör om', redo); $('redo').onclick = () => confirmBtn($('redo'), 'Klicka igen: kör om', redo); $('stop').onclick = () => confirmBtn($('stop'), 'Klicka igen: stoppa', stopRace); $('final-btn').onclick = () => showFinal(false); $('warm').onclick = toggleWarm;
+$('hc-use').onclick = () => { if (S.res.q) return; S.hc = hcSuggest(pool().length); save(); bindPlan(); render(); };
+$('hc-keep').onclick = () => { S.hcKeep = pool().length + ':' + HC(); save(); render(); }; $('prog-btn').onclick = showProg;
 
 const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = () => Math.max(TMIN(), Math.min(500, S.tmax || S.taps || 80));
 const TAPS = () => race && race.need ? race.need : Math.round((TMIN() + TMAX()) / 2), tapsText = () => TMIN() === TMAX() ? `${TMIN()}` : `${TMIN()}–${TMAX()}`;

@@ -33,6 +33,9 @@ function heatsArr() {
   (S.res.q || []).forEach((id, r) => { const round = Math.floor(r / n), p = r % n; hs[round % 2 ? n - 1 - p : p].push(id); });
   return hs;
 }
+// how many reindeer reach each final with n runners in h heats, and the number of heats that suggests itself (about one per five)
+function finalsFor(n, h) { const hs = Array(h).fill(0); for (let r = 0; r < n; r++) { const round = Math.floor(r / h), p = r % h; hs[round % 2 ? h - 1 - p : p]++; } return [hs.reduce((a, x) => a + Math.min(2, x), 0), hs.reduce((a, x) => a + Math.max(0, Math.min(4, x) - 2), 0), hs.reduce((a, x) => a + Math.max(0, x - 4), 0)]; }
+function hcSuggest(n) { let h = Math.max(2, Math.min(10, Math.round(n / 5))); while (h > 2 && !finalsFor(n, h)[2]) h--; return h; }
 const heatOfRank = r => { const n = HC(), round = Math.floor(r / n), p = r % n; return round % 2 ? n - 1 - p : p; };
 const heatsDone = () => !one() && !!S.res.q && heatsArr().every((h, i) => !notGone(h).length || S.res['h' + i]);
 function stages() {

@@ -77,3 +77,4 @@ All data ligger under `rooms/<S.room>`. `S.room` är 32 tecken A–Z0–9 (`newR
 - Att fråga direkt med GET är bara en reserv för när liveanslutningen är tyst. Mobilerna skickar sina steg 8 gånger per sekund.
 - `tests/mock-firebase.js` räknar byte. `hela-kvallen` skriver ut datamängden för TV:n och per mobil och sparar `data.json`.
 - Namn rensas med `cleanName()` (finns i både `js/tv/state.js` och `js/phone/core.js`): högst 10 tecken, inga kontrolltecken eller < >. Firebase-regeln tillåter högst 20 tecken under `players`.
+- Förslag på antal heat: `hcSuggest(n)` och `finalsFor(n, h)` i `state.js`, rutan `#hc-tip` i `render.js`. Rutan visas efter anmälan och före kvalet. "Behåll" sparas i `S.hcKeep`.

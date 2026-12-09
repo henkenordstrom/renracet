@@ -32,6 +32,14 @@ function render() {
   document.body.classList.toggle('reg', reg); document.documentElement.style.setProperty('--ts', TS());
   $('warm').hidden = !net || !!race || fin || (!warm && /auto|rand/.test(CTRL())); $('warm').textContent = warm ? 'Avsluta uppvärmning' : 'Uppvärmning';
   if (warm) { $('now-t').textContent = 'Uppvärmning'; $('now-s').textContent = `Alla övar ${CTRLS[warm.ctrl].toLowerCase()} på mobilen, 12 steg. Det räknas inte. Uppvärmningen slutar när du startar loppet.`; }
+  // after sign-up, before the qualifier: suggest a number of heats that gives all three finals
+  const pn = pool().length, sug = hcSuggest(pn), tip = !sg && !reg && !race && !!S.pool && !S.res.q && pn >= 4 && sug !== HC() && S.hcKeep !== pn + ':' + HC();
+  $('hc-tip').hidden = !tip;
+  if (tip) {
+    const fs = h => finalsFor(pn, h).map((x, i) => x ? 'ABC'[i] + ' ' + x : null).filter(Boolean).join(', ');
+    $('hc-tip-t').textContent = `${pn} renar. Förslag: ${sug} heat ger ${fs(sug)}. Nu: ${HC()} heat ger ${fs(HC())}.`;
+    $('hc-use').textContent = `Använd ${sug} heat`; $('hc-keep').textContent = `Behåll ${HC()}`;
+  }
   $('prog-btn').hidden = !!race || sg || !S.res.q || reg;
   $('stop').hidden = !race; $('redo').hidden = !!race || !stages().some(s => S.res[s]); $('final-btn').hidden = !fin || !!race; $('sec-pod').hidden = !fin;
   $('draw2').hidden = !reg; $('go').hidden = reg; $('open-reg').hidden = !net || reg; $('open-reg').disabled = !!race; $('draw').hidden = !!net; if (armed !== $('open-reg')) $('open-reg').textContent = 'Öppna anmälan'; $('draw2').textContent = sg ? 'Ställ upp renarna' : 'Stäng anmälan'; if (armed !== $('draw')) $('draw').textContent = net ? 'Stäng anmälan' : sg ? 'Ställ upp renarna' : 'Börja med kvalet';
