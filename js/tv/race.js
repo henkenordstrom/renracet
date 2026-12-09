@@ -158,7 +158,7 @@ function photoFinish() {
 let idle = 0;
 // the sign-up list, drawn on the track so that it shows in big-screen mode too
 function drawReg(top) {
-  const ap = activePlayers(), area = H - top - 16;
+  const ap = activePlayers().concat((S.extra || []).map(name => ({ key: '', name }))), area = H - top - 16;
   ctx.textAlign = 'center'; ctx.fillStyle = '#14213d'; ctx.font = `800 ${Math.round(Math.min(32, Math.max(18, H / 20)))}px Nunito,sans-serif`;
   ctx.fillText(ap.length ? `${ap.length} anmälda` : 'Skanna QR-koden och skriv ditt namn för att vara med', W / 2, top + 36);
   if (!ap.length) return;
@@ -166,7 +166,7 @@ function drawReg(top) {
   ctx.font = `700 ${fs}px Nunito,sans-serif`; ctx.textAlign = 'left';
   ap.forEach((p, i) => {
     const x = x0 + Math.floor(i / rows) * cw + 22, y = top + 58 + (i % rows) * rh + fs;
-    ctx.fillStyle = pConnected(p.key) ? '#2aa05f' : '#c0c8d4'; ctx.beginPath(); ctx.arc(x - 12, y - fs * .35, fs * .3, 0, 7); ctx.fill();
+    ctx.fillStyle = p.key && pConnected(p.key) ? '#2aa05f' : '#c0c8d4'; ctx.beginPath(); ctx.arc(x - 12, y - fs * .35, fs * .3, 0, 7); ctx.fill();
     ctx.fillStyle = '#14213d'; ctx.fillText(p.name, x, y, cw - 34);
   });
 }

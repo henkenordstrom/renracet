@@ -10,9 +10,9 @@ function confirmBtn(btn, label, fn) {
 }
 $('go').onclick = run;
 function doDraw(btn) {
-  const ap = net ? activePlayers() : null, names = ap ? ap.map(p => p.name) : readNames();
+  const ap = net ? activePlayers() : null, ex = ap ? (S.extra || []) : [], names = ap ? ap.map(p => p.name).concat(ex) : readNames();
   if (names.length < minPlayers()) { $('ppl-note').textContent = `Bara ${names.length} ${ap ? 'anmälda' : 'namn'}. Det behövs minst ${minPlayers()}.`; if (btn === $('draw2')) $('now-s').textContent = $('ppl-note').textContent; return; }
-  const go = () => { S.names = names; S.keys = ap ? ap.map(p => p.key) : null; S.sample = !ap && S.sample && names.join() === SAMPLE.join(); drawHeats(); save(); hideRes(); render(); };
+  const go = () => { S.names = names; S.keys = ap ? ap.map(p => p.key).concat(ex.map(() => '')) : null; S.sample = !ap && S.sample && names.join() === SAMPLE.join(); drawHeats(); save(); hideRes(); render(); };
   if (Object.keys(S.res).length) confirmBtn(btn, 'Säker? Resultaten nollas', go); else go();
 }
 $('draw').onclick = () => { doDraw($('draw')); if (!$('set').hidden && S.pool && !armed) closeSet(); };
@@ -21,7 +21,23 @@ function openReg() { if (!net || race) return; S.keys = null; S.res = {}; save()
 $('open-reg').onclick = () => Object.keys(S.res).length ? confirmBtn($('open-reg'), 'Säker? Resultaten nollas', openReg) : openReg();
 $('chips').onclick = e => { const b = e.target.closest('button[data-k]'); if (b && net) { net.del(`rooms/${S.room}/players/${b.dataset.k}`).catch(() => {}); delete players[b.dataset.k]; render(); } };
 const bindPlan = () => ['hc'].forEach(k => { $(k).value = HC(); $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v) { S[k] = v; save(); render(); } }; });
-$('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
+$('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { S.extra = []; S.hide = {}; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
+// emergency list (Nödläge): add and remove reindeer by hand, also when the network is down
+function emgAdd() {
+  const name = $('emg-name').value.replace(/\s+/g, ' ').trim().slice(0, 30); if (!name || race) return;
+  if (regPhase()) S.extra = (S.extra || []).concat(name);
+  else if (stages().some(s => S.res[s])) return;
+  else { S.names.push(name); if (S.keys) S.keys.push(''); S.pool.push(S.names.length - 1); }
+  $('emg-name').value = ''; save(); render(); $('emg-name').focus();
+}
+$('emg-add').onclick = emgAdd; $('emg-name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); emgAdd(); } };
+$('emg-list').onclick = e => {
+  const b = e.target.closest('button[data-e]'); if (!b || race) return; const [t, v] = b.dataset.e.split(':');
+  if (t === 'x') S.extra.splice(+v, 1);
+  else if (t === 'k') { S.hide = S.hide || {}; S.hide[v] = 1; delete players[v]; if (net) net.del(`rooms/${S.room}/players/${v}`).catch(() => {}); }
+  else { S.gone = S.gone || {}; S.gone[+v] = 1; }
+  save(); render();
+};
 $('undo').onclick = redo; $('redo').onclick = redo; $('stop').onclick = stopRace; $('final-btn').onclick = () => showFinal(false); $('warm').onclick = toggleWarm;
 
 const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = () => Math.max(TMIN(), Math.min(500, S.tmax || S.taps || 80));

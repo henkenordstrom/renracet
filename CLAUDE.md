@@ -53,3 +53,4 @@ Lägg namnet i `CTRLS` i `js/tv/controls.js`, en fil i `js/phone/` som ökar `co
 
 ## Slump och nödläge
 Styrsättet `auto` (Slump) låter renarna springa själva med samma slumpmodell som renar utan mobil i `step()`. `S.autoAll` (kryssrutan Nödläge under Styrning) gör att `CTRL()` ger `auto` för alla lopp. Mobilen visar då bara placeringen (`state.ctrl === 'auto'` i `js/phone/view.js`). Uppvärmning går inte att starta i Slump.
+I nödläget visar fliken Deltagare en lista (`#ppl-emg`, `emgAdd` i `js/tv/controls.js`). Under anmälan sparas handinlagda namn i `S.extra` och borttagna mobiler i `S.hide`. `doDraw` lägger in `S.extra` med tom nyckel, så de renarna springer själva. Efter stängd anmälan läggs nya renar direkt i `S.pool`, men bara innan första loppet. Borttagna renar hamnar i `S.gone`, och `pool()`/`field()` hoppar över dem (`notGone` i `js/tv/state.js`). Allt sparas lokalt, och `pushState` skickar om `meta` tills det går fram.

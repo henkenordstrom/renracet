@@ -14,7 +14,7 @@ function render() {
     : (sg ? card('h0') : card('q') + hs.map((_, i) => card('h' + i)).join('')) + (S.out && S.out.length ? `<div class="heat"><h3>Fick inte plats<small>${S.out.length}</small></h3><ol>${S.out.map(id => `<li><span class="n">${esc(nm(id))}</span></li>`).join('')}</ol></div>` : '');
   $('h-fin').hidden = $('finals').hidden = sg || reg || !S.pool;
   $('finals').innerHTML = sg ? '' : card('c') + card('b') + card('a');
-  const k = current(), n = k ? field(k).length : 0, joined = activePlayers().length;
+  const k = current(), n = k ? field(k).length : 0, joined = activePlayers().length + (S.extra || []).length;
   $('now-t').textContent = reg ? 'Anmälan pågår' : k ? stageName(k) : S.pool ? 'Racet är klart' : 'Renracet';
   const A = S.res.a;
   $('now-s').textContent = reg ? `${joined} har anmält sig via mobilen. ${sg ? 'Ställ upp renarna när alla är med.' : 'Starta kvalet när alla är med. Alla kör samtidigt.'}`
@@ -45,6 +45,15 @@ function render() {
   $('ppl-manual').hidden = !!net; $('ppl-mob').hidden = !net; $('sec-ppl').hidden = !net;
   $('mode-tour').setAttribute('aria-pressed', !sg); $('mode-single').setAttribute('aria-pressed', sg);
   ctrlRows();
+  // emergency list, only in Nödläge with mobile control
+  $('ppl-emg').hidden = !(net && S.autoAll);
+  if (net && S.autoAll) {
+    const items = reg ? activePlayers().map(p => [p.name, 'k:' + p.key]).concat((S.extra || []).map((x, i) => [x, 'x:' + i])) : pool().map(id => [nm(id), 'i:' + id]);
+    const locked = !reg && stages().some(s => S.res[s]);
+    $('emg-list').innerHTML = items.length ? items.map(([n, d]) => `<li><span>${esc(n)}</span><button type="button" data-e="${esc(d)}" aria-label="Ta bort ${esc(n)}"${race ? ' disabled' : ''}>×</button></li>`).join('') : '<li style="border:0;padding:0;font-weight:400;color:var(--muted)">Inga renar än. Skriv ett namn nedan.</li>';
+    $('emg-name').disabled = $('emg-add').disabled = locked || !!race;
+    $('emg-note').textContent = `${items.length} renar. ` + (locked ? 'Loppen har börjat, så nya renar kan inte komma med i det här racet. Ta bort går fortfarande, då kör renen inga fler lopp.' : reg ? 'De du lägger till här kommer med när du stänger anmälan.' : 'De du lägger till kommer med i ' + (sg ? 'loppet.' : 'kvalet.'));
+  }
   $('tour-opts').hidden = sg;
   const ap = activePlayers();
   if (net) $('chips').innerHTML = ap.length ? ap.map(p => `<li class="${pConnected(p.key) ? '' : 'off'}"><i></i><span>${esc(p.name)}</span><button type="button" data-k="${esc(p.key)}" aria-label="Ta bort ${esc(p.name)}">×</button></li>`).join('') : '<li style="border:0;padding:0;font-weight:400;color:var(--muted)">Ingen har anmält sig än. Skanna QR-koden.</li>';

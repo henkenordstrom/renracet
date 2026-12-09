@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 25;
+const VERSION = 26;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -124,7 +124,13 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
     <section data-panel="ppl" aria-label="Deltagare" hidden>
       <div id="ppl-manual"><label for="names" class="note" style="display:block;margin:0 0 6px">Utan mobilstyrning: ett namn per rad. Renarna springer av sig själva.</label>
       <textarea id="names" spellcheck="false"></textarea></div>
-      <p class="note" id="ppl-mob" hidden>Med mobilstyrning är bara de som anmäler sig via QR-koden med. Anmälan öppnas och stängs med knapparna bredvid QR-koden.</p>
+      <div id="ppl-emg" hidden>
+        <p class="note" style="margin-top:0"><b>Nödläge:</b> lägg till och ta bort renar här, även om nätet krånglar. Ändringarna sparas i den här webbläsaren och skickas till mobilerna när nätet fungerar igen.</p>
+        <ul class="chips" id="emg-list"></ul>
+        <div class="ctl" style="margin-top:8px"><input id="emg-name" style="flex:1;min-width:0" type="text" maxlength="30" placeholder="Namn på ny ren" aria-label="Namn på ny ren" autocomplete="off"><button class="btn" id="emg-add" type="button">Lägg till</button></div>
+        <p class="note" id="emg-note"></p>
+      </div>
+      <p class="note" id="ppl-mob" hidden>Med mobilstyrning är bara de som anmäler sig via QR-koden med. Anmälan öppnas och stängs med knapparna bredvid QR-koden. Krånglar nätet? Slå på Nödläge under Styrning, så kan du lägga till och ta bort renar här för hand.</p>
       <div class="ctl" style="margin-top:10px">
         <button class="btn" id="draw" type="button">Lotta heat</button>
         <button class="btn warn" id="reset" type="button">Börja om</button>

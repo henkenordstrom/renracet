@@ -17,12 +17,14 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function drawHeats() {
   const all = shuffle(S.names.map((_, i) => i)), cap = single() ? 30 : 60;
-  S.pool = all.slice(0, cap); S.out = all.slice(cap); S.times = {}; S.res = {}; S.heats = null;
+  S.pool = all.slice(0, cap); S.out = all.slice(cap); S.times = {}; S.res = {}; S.heats = null; S.gone = {};
 }
 
 // the running order: a qualifier with everyone, seeded heats, then the C, B and A finals
 const one = () => single();
-const pool = () => S.pool || [];
+// a reindeer taken out in the emergency list (S.gone) stays in old results but runs no more races
+const gone = id => !!(S.gone && S.gone[id]), notGone = ids => ids.filter(id => !gone(id));
+const pool = () => notGone(S.pool || []);
 function heatsArr() {
   if (one()) return [pool()];
   const n = HC(), hs = Array.from({ length: n }, () => []);
@@ -30,7 +32,7 @@ function heatsArr() {
   return hs;
 }
 const heatOfRank = r => { const n = HC(), round = Math.floor(r / n), p = r % n; return round % 2 ? n - 1 - p : p; };
-const heatsDone = () => !one() && !!S.res.q && heatsArr().every((h, i) => !h.length || S.res['h' + i]);
+const heatsDone = () => !one() && !!S.res.q && heatsArr().every((h, i) => !notGone(h).length || S.res['h' + i]);
 function stages() {
   if (!S.pool) return [];
   if (one()) return ['h0'];
@@ -42,11 +44,11 @@ const minPlayers = () => one() ? 1 : HC();
 const regPhase = () => !!(net && !S.keys);
 function field(k) {
   if (k === 'q') return pool();
-  if (k[0] === 'h') return heatsArr()[+k.slice(1)] || [];
+  if (k[0] === 'h') return notGone(heatsArr()[+k.slice(1)] || []);
   if (!heatsDone()) return [];
   const rs = heatsArr().map((_, i) => S.res['h' + i] || []);
   const sl = k === 'a' ? [0, 2] : k === 'b' ? [2, 4] : [4, 99];
-  return rs.flatMap(r => r.slice(sl[0], sl[1]));
+  return notGone(rs.flatMap(r => r.slice(sl[0], sl[1])));
 }
 const current = () => regPhase() ? null : stages().find(k => !S.res[k] && field(k).length) || null;
 const nm = id => S.names[id] ?? '?';
