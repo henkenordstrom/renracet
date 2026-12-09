@@ -5,6 +5,7 @@ Spelet lagrar allt under `rooms/<rumsnyckel>`. Rumsnyckeln är 32 slumpade tecke
 - ingen kan läsa eller lista roten eller `rooms`, så ingen kan se vilka spel som finns
 - bara den som har hela nyckeln från QR-koden kan läsa och skriva i ett spel
 - korta nycklar och allt annat i databasen är stängt
+- ett namn får vara högst 20 tecken i databasen. Spelet tillåter 10, men en emoji räknas som 2 hos Firebase
 
 ```json
 {
@@ -14,7 +15,12 @@ Spelet lagrar allt under `rooms/<rumsnyckel>`. Rumsnyckeln är 32 slumpade tecke
     "rooms": {
       "$room": {
         ".read": "$room.length >= 32",
-        ".write": "$room.length >= 32"
+        ".write": "$room.length >= 32",
+        "players": {
+          "$p": {
+            ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 20)"
+          }
+        }
       }
     }
   }
@@ -27,7 +33,7 @@ Spelet lagrar allt under `rooms/<rumsnyckel>`. Rumsnyckeln är 32 slumpade tecke
 2. Gå till **Build → Realtime Database → Rules**.
 3. Ersätt allt i rutan med texten ovan och tryck **Publish**.
 
-Ordningen spelar ingen roll. Spelet använder samma sökväg (`rooms/…`) som förut, så det fungerar både med de gamla och de nya reglerna. Därför slutar inget fungera mellan att koden publiceras och att du klistrar in reglerna.
+Klistra in reglerna först när TV:n visar Version 37 eller senare. Äldre versioner tillät längre namn. Annars spelar ordningen ingen roll. Spelet använder samma sökväg (`rooms/…`) som förut, så det fungerar både med de gamla och de nya reglerna. Därför slutar inget fungera mellan att koden publiceras och att du klistrar in reglerna.
 
 ## Adminmobilen
 

@@ -20,9 +20,11 @@ http.createServer((q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHe
  // same rules as FIREBASE-REGLER.md: only rooms/<secret of at least 32 characters>/...
  if(ks[0]!=='rooms'||!ks[1]||ks[1].length<32){r.writeHead(401,{'Content-Type':'application/json'});r.end('{"error":"Permission denied"}');return}
  const c=cat(q,ks);
+ // FIREBASE-REGLER.md: a name in players may be at most 20 characters
+ const nameOk=v=>!v||typeof v.name==='string'&&v.name.length<=20;
  if(q.method==='GET'&&/event-stream/.test(q.headers.accept||'')){r.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});const s={ks,res:r,cat:c};subs.push(s);
   const ev=`event: put\ndata: ${JSON.stringify({path:'/',data:get(ks)??null})}\n\n`;r.write(ev);add(c+' (live)',Buffer.byteLength(ev));q.on('close',()=>subs.splice(subs.indexOf(s),1));return}
- let b='';q.on('data',x=>b+=x);q.on('end',()=>{let v=b?JSON.parse(b):null;if(q.method==='PUT')v=sv(v);const before=JSON.stringify(get(ks)??null);
+ let b='';q.on('data',x=>b+=x);q.on('end',()=>{let v=b?JSON.parse(b):null;if(q.method==='PUT')v=sv(v);if(ks[2]==='players'&&ks.length===4&&q.method==='PUT'&&!nameOk(v)){r.writeHead(400);r.end('{"error":"Permission denied"}');return}const before=JSON.stringify(get(ks)??null);
   if(q.method==='PUT')set(ks,v);else if(q.method==='PATCH'){const cur=get(ks)||{};set(ks,Object.assign({},cur,sv(v)))}else if(q.method==='DELETE')set(ks,null);
   const out=JSON.stringify(q.method==='GET'?get(ks)??null:v);add(c+' '+q.method,Buffer.byteLength(b)+Buffer.byteLength(out));
   r.setHeader('Content-Type','application/json');r.end(out);if(q.method!=='GET'&&JSON.stringify(get(ks)??null)!==before)notify(ks)})}).listen(9000);

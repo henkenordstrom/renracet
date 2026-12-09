@@ -1,6 +1,6 @@
 // Knappar, inställningsrutan, tangentbord och uppstart av sidan.
 // ---------- controls ----------
-function readNames() { return $('names').value.split('\n').map(s => s.replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean); }
+function readNames() { return $('names').value.split('\n').map(cleanName).filter(Boolean); }
 let armed = null;
 function confirmBtn(btn, label, fn) {
   if (armed === btn) { armed = null; btn.textContent = btn.dataset.l; fn(); return; }
@@ -24,7 +24,7 @@ const bindPlan = () => ['hc'].forEach(k => { $(k).value = HC(); $(k).oninput = (
 $('reset').onclick = () => confirmBtn($('reset'), 'Klicka igen för att nollställa', () => { S.extra = []; S.hide = {}; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); });
 // emergency list (Nödläge): add and remove reindeer by hand, also when the network is down
 function emgAdd() {
-  const name = $('emg-name').value.replace(/\s+/g, ' ').trim().slice(0, 30); if (!name || race) return;
+  const name = cleanName($('emg-name').value); if (!name || race) return;
   if (regPhase()) S.extra = (S.extra || []).concat(name);
   else if (stages().some(s => S.res[s])) return;
   else { S.names.push(name); if (S.keys) S.keys.push(''); S.pool.push(S.names.length - 1); }
@@ -45,6 +45,7 @@ const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = ()
 const TAPS = () => race && race.need ? race.need : Math.round((TMIN() + TMAX()) / 2), tapsText = () => TMIN() === TMAX() ? `${TMIN()}` : `${TMIN()}–${TMAX()}`;
 const dur = () => Math.max(4, TAPS() / 6), single = () => S.mode === 'single';
 S = load();
+if (S) { S.names = S.names.map(n => cleanName(n) || "?"); if (S.extra) S.extra = S.extra.map(cleanName).filter(Boolean); }
 if (!S) { S = fresh(SAMPLE.slice()); S.sample = true; drawHeats(); save(); }
 if (!S.pool) { if (S.keys) S.keys = null; else drawHeats(); save(); }
 // admin keys from before version 28 were short: replace them, the old admin QR stops working

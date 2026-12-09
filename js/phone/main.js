@@ -2,13 +2,13 @@
 function joinView() {
   lastView = '';
   main.innerHTML = `<div class="msg"><b>${me ? 'Byt namn' : 'Var med i Renracet!'}</b><span>Skriv ditt namn så får du en egen ren att styra.</span></div>
-    <form id="jf" style="display:flex;flex-direction:column;gap:10px"><input id="nm" maxlength="30" placeholder="Ditt namn" autocomplete="given-name" value="${esc(me ? me.name : '')}">
+    <form id="jf" style="display:flex;flex-direction:column;gap:10px"><input id="nm" maxlength="10" placeholder="Ditt namn" autocomplete="given-name" value="${esc(me ? me.name : '')}">
     <button class="tap" type="submit" style="flex:none;min-height:80px;font-size:28px">${me ? 'Spara' : 'Gå med'}</button></form>`;
   const f = $('jf'), inp = $('nm');
   if (!me) inp.focus();
   f.onsubmit = e => {
     e.preventDefault();
-    const n = inp.value.replace(/\s+/g, ' ').trim().slice(0, 30); if (!n) { inp.focus(); return; }
+    const n = cleanName(inp.value); if (!n) { inp.focus(); return; }
     me = me ? { key: me.key, name: n, j: me.j } : { key: Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''), name: n, j: Date.now() };
     try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (x) {}
     editing = false; beat(); view();

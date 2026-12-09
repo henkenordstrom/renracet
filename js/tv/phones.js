@@ -4,7 +4,7 @@ let liveAt = 0, net = null, netOk = false, players = {}, pseen = {}, here = {}, 
 const need = () => TAPS();
 function pConnected(key) { return !!(net && pseen[key] && Date.now() - pseen[key] < 12000); }
 function connected(id) { const key = S.keys && S.keys[id]; return !!key && pConnected(key); }
-function activePlayers() { return Object.keys(players).filter(k => players[k] && players[k].name && !(S.hide && S.hide[k])).map(k => ({ key: k, name: String(players[k].name).replace(/\s+/g, ' ').trim().slice(0, 30), j: +players[k].j || 0 })).filter(p => p.name).sort((a, b) => a.j - b.j || a.name.localeCompare(b.name, 'sv')); }
+function activePlayers() { return Object.keys(players).filter(k => players[k] && players[k].name && !(S.hide && S.hide[k])).map(k => ({ key: k, name: cleanName(players[k].name), j: +players[k].j || 0 })).filter(p => p.name).sort((a, b) => a.j - b.j || a.name.localeCompare(b.name, 'sv')); }
 function bigText(txt, a) {
   ctx.save(); ctx.globalAlpha = a == null ? 1 : Math.max(0, a);
   ctx.font = `800 ${Math.round(H * .32)}px Nunito,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

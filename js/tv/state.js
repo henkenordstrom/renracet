@@ -5,6 +5,8 @@ const HC = () => Math.min(10, Math.max(2, S.hc || 5)), PER = () => Math.min(12, 
 const SAMPLE = ['Anna','Björn','Cecilia','David','Elin','Fredrik','Greta','Hampus','Ida','Johan','Karin','Lars','Maja','Nils','Olivia','Per','Rebecka','Simon','Tove','Viktor'];
 const COLORS = ['#c62f3a','#1f6b4c','#e9b43c','#2f6fb3','#8e3ea8','#e0702a','#17867f','#b0346b','#5b6b2e','#3c4fa0','#a8452a','#2b8a3e'];
 const $ = id => document.getElementById(id);
+// names: at most 10 characters, no control or invisible characters, no < > and single spaces (shown as plain text everywhere)
+const NAMEMAX = 10, cleanName = s => Array.from(String(s ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, NAMEMAX).join('').trim();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let S;

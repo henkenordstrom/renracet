@@ -9,7 +9,7 @@ trap 'kill $MOCK $WEB 2>/dev/null' EXIT
 sleep 1.5
 runs=(turnering-5-mobiler ensam-ren-maste-trycka mobil-offline-vid-start mobil-tillbaka oppna-anmalan-igen 25-renar-resultat
   nya-funktioner uppvarmning "styrsatt tap" "styrsatt beat" "styrsatt zone" takt-synk takt-synk-fel-klocka admin-mobil
-  "rita-och-rakna draw" "rita-och-rakna math" "rita-och-rakna color" "rita-och-rakna word" flick "i-mal-och-placering tap" "i-mal-och-placering beat" "i-mal-och-placering zone" slump nodlage styrknapp sakerhet ljud-och-effekter programmet admin-styrning hela-kvallen)
+  "rita-och-rakna draw" "rita-och-rakna math" "rita-och-rakna color" "rita-och-rakna word" flick "i-mal-och-placering tap" "i-mal-och-placering beat" "i-mal-och-placering zone" slump nodlage styrknapp sakerhet ljud-och-effekter programmet admin-styrning namn hela-kvallen)
 fail=0
 for r in "${runs[@]}"; do
   [[ -n "$1" && "$r" != *"$1"* ]] && continue
