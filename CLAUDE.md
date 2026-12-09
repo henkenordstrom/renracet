@@ -68,3 +68,10 @@ All data ligger under `rooms/<S.room>`. `S.room` är 32 tecken A–Z0–9 (`newR
 - `showProg()` i `results.js` visar hela programmet i overlayen. Det fungerar efter kvalet och mellan alla lopp. Admin-kommandot heter `prog`, och `st.canProg`/`st.progOpen` skickas till mobilerna.
 - Musiken går genom `musGraph()` i `music.js`: förstärkning `MUS_BOOST` (2,2) och en limiter. Fanfar, takt och bjällror påverkas inte.
 - Statusraderna visas bara för den som styr: `#diag` ligger under Inställningar → Mobiler på TV:n, och `#dg` på mobilen visas bara för admin.
+
+## Datamängd
+- Mobilerna lyssnar bara på `state` och på sin egen placering `pl/<id>`, som är `{ v: plats*2 + (i mål ? 1 : 0), r: run % 1e6 }`. `pushPlaces()` i `push.js` skickar bara det som ändrats, högst 2 gånger per sekund.
+- `state` skickas bara när läget ändras, och inte under loppet.
+- TV:n lyssnar på `players`, `taps` och `cmd` var för sig, aldrig på sina egna skrivningar.
+- Att fråga direkt med GET är bara en reserv för när liveanslutningen är tyst. Mobilerna skickar sina steg 4 gånger per sekund.
+- `tests/mock-firebase.js` räknar byte. `hela-kvallen` skriver ut datamängden för TV:n och per mobil och sparar `data.json`.

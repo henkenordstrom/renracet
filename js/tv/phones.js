@@ -1,6 +1,6 @@
 // Uppkoppling mot Firebase: QR-kod, anmälda spelare och tryck från mobilerna.
 // ---------- phones (Firebase Realtime Database) ----------
-let net = null, netOk = false, players = {}, pseen = {}, here = {}, seen = {}, taps = {}, lastState = '', lastMeta = '', streams = [], shownRes = null;
+let liveAt = 0, net = null, netOk = false, players = {}, pseen = {}, here = {}, seen = {}, taps = {}, lastState = '', lastMeta = '', streams = [], shownRes = null;
 const need = () => TAPS();
 function pConnected(key) { return !!(net && pseen[key] && Date.now() - pseen[key] < 12000); }
 function connected(id) { const key = S.keys && S.keys[id]; return !!key && pConnected(key); }
@@ -36,11 +36,10 @@ function connect() {
     save();
     const n0 = net, clk = () => { if (net === n0) n0.sync(`rooms/${S.room}/clock/tv`); };
     clk(); setTimeout(clk, 20000); setInterval(clk, 120000);
-    streams.push(net.listen(`rooms/${S.room}`, room => {
-      room = room && typeof room === 'object' ? room : {};
-      if (room.taps && typeof room.taps === 'object') mergeTaps(room.taps);
-      onPlayers(room.players); onCmd(room.cmd);
-    }, on => { netOk = on; mobUi(); }));
+    // the tv listens only to what the phones send (taps, sign-ups, admin commands), never to its own writes
+    streams.push(net.listen(`rooms/${S.room}/players`, d => { liveAt = Date.now(); onPlayers(d); }, on => { netOk = on; mobUi(); }));
+    streams.push(net.listen(`rooms/${S.room}/taps`, d => { liveAt = Date.now(); if (d && typeof d === 'object') mergeTaps(d); }));
+    streams.push(net.listen(`rooms/${S.room}/cmd`, onCmd));
   }
   mobUi(); render();
 }

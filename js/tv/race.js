@@ -232,7 +232,7 @@ function step(ts) {
     race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
     race.rung = race.order.length;
   }
-  if (ts - (race.liveAt || 0) > 500) { race.liveAt = ts; pushState(); }
+  if (ts - (race.liveAt || 0) > 500) { race.liveAt = ts; pushPlaces(); }
   paint(t); beatPulse(); if (t < .8 && (race.runners.some(r => r.mob) || CTRL(race.k) === 'auto')) bigText('KÖR!', 1 - t / .8);
   if (race.order.length < race.runners.length) requestAnimationFrame(step);
   else { const r = race; setTimeout(() => { if (race === r) finish(); }, 700); }

@@ -3,9 +3,10 @@ const myDone = () => !!(state && state.need && state.status === 'running' && cou
 const ord = n => n + (n === 1 || n === 2 ? ':a' : ':e');
 function prog() {
   const el = $('info'); if (!el || !state || !/running|countdown/.test(state.status)) { if (el) el.innerHTML = ''; return; }
-  const need = +state.need || 0, live = arr(state.live).map(Number), me_ = myId(), fin = +state.fin || 0, p = live.indexOf(me_) + 1, n = arr(state.runners).length;
-  const done = myDone() || (p && p <= fin), left = Math.max(0, need - count), unit = state.ctrl && state.ctrl !== 'tap' ? 'steg' : 'tryck';
-  const place = state.warm ? (done ? 'Bra jobbat!' : 'Uppvärmning') : state.status === 'countdown' ? 'Snart start' : p && p <= fin ? `I mål som ${ord(p)}!` : done ? 'I mål!' : p ? `Plats ${p} av ${n}` : `${n} renar`;
+  // my own placement from the tv (pl/<my id>): place * 2, plus 1 once I am over the line
+  const need = +state.need || 0, n = arr(state.runners).length, pv = myPl && !state.warm && +myPl.r === (+state.run || 0) % 1e6 ? +myPl.v || 0 : 0, p = pv >> 1, over = !!(pv & 1);
+  const done = myDone() || over, left = Math.max(0, need - count), unit = state.ctrl && state.ctrl !== 'tap' ? 'steg' : 'tryck';
+  const place = state.warm ? (done ? 'Bra jobbat!' : 'Uppvärmning') : state.status === 'countdown' ? 'Snart start' : over && p ? `I mål som ${ord(p)}!` : done ? 'I mål!' : p ? `Plats ${p} av ${n}` : `${n} renar`;
   if (state.ctrl === 'auto') { el.innerHTML = `<div class="row"><span class="pl">${place}</span><span class="st">${n} renar</span></div>`; return; }
   el.innerHTML = (state.warm && done ? '<div class="row"><span class="st">Nu vet du hur det går till! Vänta på start.</span><button type="button" class="fs" id="again">Öva igen</button></div>' : '') + `<div class="row"><span class="pl">${place}</span><span class="st">${need ? (done ? 'Klart!' : `${left} ${unit} kvar`) : count + ' ' + unit}</span></div>`
     + (need ? `<div class="bar"><i style="width:${Math.min(100, count / need * 100).toFixed(1)}%"></i></div><div class="st">${Math.min(count, need)} av ${need} ${unit}</div>` : '');

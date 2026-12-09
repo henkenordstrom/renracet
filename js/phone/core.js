@@ -7,7 +7,7 @@ const net = RenNet(qs.get('d'));
 const main = $('main');
 if (!net || !room) { main.innerHTML = '<div class="msg"><b class="err">Fel länk</b><span>Skanna QR-koden på tv:n igen.</span></div>'; throw 0; }
 const KEY = 'renracet-me2-' + room;
-let names = null, keys = [], state = null, me = null, live = false, editing = false;
+let myPl = null, names = null, keys = [], state = null, me = null, live = false, editing = false;
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && /^[a-z0-9]{6,20}$/.test(v.key) && v.name) me = v; } catch (e) {}
 const myId = () => me ? keys.indexOf(me.key) : -1;
 
@@ -17,7 +17,7 @@ setInterval(() => {
   if (busy || !state || !me || state.warm || state.status !== 'running' || count === sent) return;
   busy = true; const c = count;
   net.put(tapPath(), c).then(() => { sent = c; }).catch(() => {}).finally(() => { busy = false; });
-}, 100);
+}, 250); // the steps since last time go together, four times a second
 function beat() { if (me) net.put(`rooms/${room}/players/${me.key}`, { name: me.name, j: me.j, t: { '.sv': 'timestamp' }, n: Math.random() }).catch(() => {}); }
 setInterval(beat, 4000);
 const clk = () => net.sync(`rooms/${room}/clock/${me ? me.key : 'x' + Math.random().toString(36).slice(2, 8)}`);

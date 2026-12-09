@@ -1,17 +1,18 @@
 // Hela kvällen: 25 deltagare (3 riktiga mobilsidor och 22 simulerade mobiler direkt mot databasen), uppvärmning, kval, 5 heat,
 // C-, B- och A-final och slutresultat. Mäter bilder per sekund på TV:n med 25 renar och sparar bilder från kvällen.
 const pw = require('./pw'), DB = 'http://localhost:9000';
-const j = (m, p, v) => fetch(`${DB}/${p}.json`, { method: m, body: v === undefined ? undefined : JSON.stringify(v) }).then(r => r.json());
+const j = (m, p, v) => fetch(`${DB}/${p}.json?bot=1`, { method: m, body: v === undefined ? undefined : JSON.stringify(v) }).then(r => r.json());
 (async () => {
   const b = await pw.chromium.launch({ executablePath: pw.exe }), errs = [], shot = n => tv.screenshot({ path: `${pw.shots}/kvall-${n}.png` });
   const tv = await b.newPage({ viewport: { width: 1920, height: 1080 } }); tv.on('pageerror', e => errs.push('tv ' + e));
   await tv.goto('http://localhost:8080/index.html'); await tv.waitForTimeout(500);
   await tv.click('#set-btn'); await tv.click('#mode-tour'); await tv.fill('#hc', '5'); await tv.fill('#tmin', '20'); await tv.fill('#tmax', '25');
   await tv.click('.tabs [data-tab=mob]'); await tv.fill('#db', 'localhost:9000'); await tv.click('#db-go'); await tv.waitForTimeout(600); await tv.click('#set-close');
+  await fetch(`${DB}/__reset`); const t0 = Date.now();
   const url = await tv.$eval('#qr-img', e => e.dataset.u), room = new URL(url).searchParams.get('r');
   const names = ['Anna', 'Bosse', 'Cissi', 'Dan', 'Eva', 'Fredrik', 'Gunilla', 'Hasse', 'Ingrid', 'Jonas', 'Karin', 'Lars', 'Maja', 'Nils', 'Olle', 'Pia', 'Rut', 'Sven', 'Tove', 'Ulf', 'Vera', 'William', 'Ylva', 'Åke', 'Örjan'];
   const real = [];
-  for (const n of names.slice(0, 3)) { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const p = await c.newPage(); p.on('pageerror', e => errs.push(n + ' ' + e)); await p.goto(url); await p.waitForTimeout(300); await p.fill('#nm', n); await p.click('#jf button'); real.push(p); }
+  for (const n of names.slice(0, 3)) { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }); const p = await c.newPage(); p.on('pageerror', e => errs.push(n + ' ' + e)); await p.goto(url); await p.waitForTimeout(300); await p.fill('#nm', n); await p.click('#jf button'); real.push(p); }
   // simulated phones: heartbeat, and taps at their own speed while they are in a running race
   const bots = names.slice(3).map((name, i) => ({ name, key: 'bot' + String(i).padStart(4, '0') + 'x', j: Date.now() + i, rate: 4 + Math.random() * 4, n: 0, run: '' }));
   let alive = true;
@@ -49,5 +50,10 @@ const j = (m, p, v) => fetch(`${DB}/${p}.json`, { method: m, body: v === undefin
   console.log('bilder per sekund per lopp:', fps.join(', '));
   console.log('slutresultat:', (await tv.$eval('#res', e => e.innerText)).split('\n').slice(0, 3).join(' | '), '| rader', await tv.$$eval('#res tbody tr', e => e.length));
   alive = false; clearInterval(hb);
+  // data: the tv and the 3 real phone pages, counted by the test database; the simulated phones are left out
+  const stats = await fetch(`${DB}/__stats`).then(r => r.json()), sum = w => Object.entries(stats).filter(([k]) => k.startsWith(w + ' ')).reduce((a, [, v]) => a + v.b, 0);
+  const tvB = sum('tv'), phB = sum('phone') / 3, min = (Date.now() - t0) / 60000;
+  require('fs').writeFileSync(pw.shots + '/data.json', JSON.stringify({ min, tvB, phB, stats }, null, 1));
+  console.log(`data på ${min.toFixed(1)} min: tv ${(tvB / 1024).toFixed(0)} kB, per mobil ${(phB / 1024).toFixed(0)} kB, uppskattat för tv + 25 mobiler ${((tvB + phB * 25) / 1048576).toFixed(1)} MB`);
   console.log(errs); await b.close();
 })();

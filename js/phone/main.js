@@ -20,6 +20,7 @@ function onState(d) {
   const j = stab(d); if (j === lastStateJ) return; lastStateJ = j;
   if (d && d.v && d.v !== VERSION) { const u = new URL(location.href); if (u.searchParams.get('v') !== String(d.v)) { u.searchParams.set('v', d.v); location.replace(u.href); return; } }
   if (d && d.keys) keys = arr(d.keys).map(String);
+  plListen();
   wRaw = d;
   // warming up: everyone practises the next steering for real on their phone, but nothing is sent to the tv
   state = d && d.warm && me ? Object.assign({}, d, { stage: 'warm', run: d.warm.id * 100 + wRound, status: 'running', ctrl: d.warm.ctrl, need: 12, runners: [], live: [], fin: 0, warm: 1, beatAt: 0 }) : d && d.stage ? d : null;
@@ -32,9 +33,17 @@ function warmAgain() { warmT = 0; wRound++; lastStateJ = ''; if (wRaw) onState(w
 const stL = net.listen(`rooms/${room}/state`, d => { dg(d); onState(d); }, on => { live = on; if (on) beat(); view(); });
 // a backstop in case the live connection has silently died
 // some networks hold back live updates, so ask directly too: several times a second while you are in a race, otherwise every few seconds
-let lastPoll = 0, polling = false;
+// my placement only: the tv writes pl/<id> when it changes, and nobody else's data comes to this phone
+let plL = null, plId = -2;
+function plListen() {
+  const id = myId(); if (id === plId) return; plId = id; if (plL) plL.close(); plL = null; myPl = null;
+  if (id >= 0) plL = net.listen(`rooms/${room}/pl/${id}`, d => { myPl = d; prog(); });
+}
+// asking directly is a backstop: often only when the live connection is down, otherwise now and then
+let lastPoll = 0, polling = false, plPoll = 0;
 setInterval(() => {
-  const busy = state && inRace() && state.status !== 'done', gap = busy ? 350 : 2500;
+  const racing = state && inRace() && state.status !== 'done', gap = live ? (racing ? (state.status === 'running' ? 3000 : 1000) : 5000) : (racing ? 350 : 2500);
+  if (!live && state && state.status === 'running' && myId() >= 0 && Date.now() - plPoll > 500) { plPoll = Date.now(); net.get(`rooms/${room}/pl/${myId()}`, 1500).then(d => { myPl = d; prog(); }).catch(() => {}); }
   if (polling || document.visibilityState !== 'visible' || Date.now() - lastPoll < gap) return;
   polling = true; lastPoll = Date.now();
   net.get(`rooms/${room}/state`, 2500).then(d => { dg(d); onState(d); }).catch(e => { if (adm) $('dg').textContent = ' · kan inte nå databasen: ' + e.message; }).finally(() => { polling = false; });
