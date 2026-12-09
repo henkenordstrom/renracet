@@ -57,3 +57,6 @@ I nödläget visar fliken Deltagare en lista (`#ppl-emg`, `emgAdd` i `js/tv/cont
 
 ## Styrning per lopp
 `CTRL(k)` i `js/tv/controls.js`: Nödläge ger `auto`. Annars gäller ett eget val för just det loppet, `S.ctrlK[k]`, som sätts med `#ctrl-now` bredvid startknappen. Därefter gäller gruppens val, `gCtrl(cgrp(k))`. Valet `rand` (Hemlig) lottas bland `RANDS` i `run()` och sparas i `race.pick`. Fram till dess visas det som `rand`, både på TV:n och mobilerna. `reveal()` i `race.js` visar vad som lottades. `S.ctrlK` nollas i `drawHeats`.
+
+## Säkerhet
+All data ligger under `rooms/<S.room>`. `S.room` är 32 tecken A–Z0–9 (`newRoom()` i `js/tv/phones.js`). TV:n visar bara de 4 första tecknen. Admin-nyckeln `S.adm` är också 32 tecken och används bara som HMAC-nyckel, den skickas aldrig till databasen. Reglerna finns i `FIREBASE-REGLER.md`. `tests/mock-firebase.js` följer samma regler och svarar 401 på allt annat. Lägg därför aldrig data utanför `rooms/<nyckel>/`.

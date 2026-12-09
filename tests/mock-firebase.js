@@ -6,6 +6,8 @@ function set(ks,v){if(!ks.length){root=v||{};return}let o=root;for(const k of ks
 function notify(){for(const s of subs){const d=get(s.ks);const j=JSON.stringify(d??null);if(j!==s.last){s.last=j;s.res.write(`event: put\ndata: ${JSON.stringify({path:'/',data:d??null})}\n\n`)}}}
 http.createServer((q,r)=>{r.setHeader('Access-Control-Allow-Origin','*');r.setHeader('Access-Control-Allow-Methods','*');r.setHeader('Access-Control-Allow-Headers','*');
  if(q.method==='OPTIONS'){r.end();return}const ks=parts(new URL(q.url,'http://x').pathname);
+ // same rules as FIREBASE-REGLER.md: only rooms/<secret of at least 32 characters>/...
+ if(ks[0]!=='rooms'||!ks[1]||ks[1].length<32){r.writeHead(401,{'Content-Type':'application/json'});r.end('{"error":"Permission denied"}');return}
  if(q.method==='GET'&&/event-stream/.test(q.headers.accept||'')){r.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});const s={ks,res:r,last:null};subs.push(s);notify();q.on('close',()=>subs.splice(subs.indexOf(s),1));return}
  let b='';q.on('data',c=>b+=c);q.on('end',()=>{let v=b?JSON.parse(b):null;if(q.method==='PUT')v=sv(v);
   if(q.method==='PUT')set(ks,v);else if(q.method==='PATCH'){const cur=get(ks)||{};set(ks,Object.assign({},cur,sv(v)))}else if(q.method==='DELETE')set(ks,null);

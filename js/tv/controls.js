@@ -46,6 +46,8 @@ const dur = () => Math.max(4, TAPS() / 6), single = () => S.mode === 'single';
 S = load();
 if (!S) { S = fresh(SAMPLE.slice()); S.sample = true; drawHeats(); save(); }
 if (!S.pool) { if (S.keys) S.keys = null; else drawHeats(); save(); }
+// admin keys from before version 28 were short: replace them, the old admin QR stops working
+if (S.adm && S.adm.length < 32) { S.adm = newAdm(); save(); }
 $('tmin').value = TMIN(); $('tmax').value = TMAX();
 $('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('snd').checked; save(); if (S.sound) fanfare(false); };
 ['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });

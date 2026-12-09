@@ -11,25 +11,28 @@ function bigText(txt, a) {
   ctx.lineWidth = Math.max(6, H * .02); ctx.strokeStyle = '#c62f3a'; ctx.strokeText(txt, W / 2, H / 2 + 20);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H / 2 + 20); ctx.restore();
 }
+const newRoom = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[b % 36]).join('');
+const roomShort = () => String(S.room || '').slice(0, 4);
 function phoneUrl() { const u = new URL('phone.html', location.href); u.search = ''; u.hash = ''; u.searchParams.set('d', net.host); u.searchParams.set('r', S.room); u.searchParams.set('v', String(VERSION)); return u.href; }
 function mobUi() {
   const n = activePlayers().filter(p => pConnected(p.key)).length;
   $('mob-note').textContent = !S.db ? 'Utan databas springer alla renar av sig själva. Klistra in adressen för att styra med mobilen.'
     : !net ? 'Adressen ser inte ut som en Firebase-databas. Den slutar på firebasedatabase.app eller firebaseio.com.'
     : !netOk ? 'Ansluter… Kontrollera adressen och databasens regler om det dröjer.'
-    : `Uppkopplad. Rumskod ${S.room}. ${n} mobiler anslutna just nu.`;
+    : `Uppkopplad. Rum ${roomShort()}. ${n} mobiler anslutna just nu.`;
   $('qr').hidden = !net || (!!race && document.body.classList.contains('tv'));
   if (net) {
     const url = phoneUrl();
     if ($('qr-img').dataset.u !== url && window.qrcode) { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr-img').src = q.createDataURL(6, 2); $('qr-img').dataset.u = url; }
-    $('qr-code').textContent = S.room;
+    $('qr-code').textContent = roomShort();
   }
 }
 function connect() {
   streams.forEach(x => x.close()); streams = []; players = {}; pseen = {}; here = {}; seen = {}; taps = {}; lastState = ''; lastMeta = ''; netOk = false;
   net = S.db ? RenNet(S.db) : null;
   if (net) {
-    if (!S.room) S.room = Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+    // the room code is a long secret: only someone with the QR code can find the game in the database (see FIREBASE-REGLER.md)
+    if (!S.room || S.room.length < 32) S.room = newRoom();
     save();
     const n0 = net, clk = () => { if (net === n0) n0.sync(`rooms/${S.room}/clock/tv`); };
     clk(); setTimeout(clk, 20000); setInterval(clk, 120000);

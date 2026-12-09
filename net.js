@@ -1,5 +1,5 @@
 // Small client for the Firebase Realtime Database REST API: no SDK, no keys.
-// The database only needs rules that let anyone read and write under /rooms.
+// The database rules (FIREBASE-REGLER.md) only allow rooms/<long secret from the QR code>/..., nothing can be listed.
 window.RenNet = function (host) {
   host = String(host || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   if (!/^[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(host) && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return null;

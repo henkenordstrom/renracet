@@ -1,7 +1,7 @@
 // Admin-mobilen: admin-QR och signerade kommandon (stäng/öppna anmälan, starta, vidare).
 // ---------- admin från mobilen ----------
 // the admin phone signs each command with a secret that only it and this tv know, so nobody else can start races
-const newAdm = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+const newAdm = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 const admUrl = () => phoneUrl() + '#a=' + S.adm;
 async function hmac(key, msg) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -9,7 +9,7 @@ async function hmac(key, msg) {
 }
 const cmdSeen = new Set(), TV_LOAD = Date.now();
 async function onCmd(c) {
-  if (!c || typeof c !== 'object' || !S.adm || !net || !c.n || cmdSeen.has(c.n)) return;
+  if (!c || typeof c !== 'object' || !S.adm || S.adm.length < 32 || !net || !c.n || cmdSeen.has(c.n)) return;
   cmdSeen.add(c.n);
   if (Math.abs(net.now() - (+c.at || 0)) > 60000 || +c.at < TV_LOAD + (net.now() - Date.now()) - 2000) return;
   let ok = false; try { ok = (await hmac(S.adm, `${c.c}|${c.n}|${c.at}`)) === c.h; } catch (e) {}
@@ -27,7 +27,7 @@ async function onCmd(c) {
 }
 function admShow() {
   if (!net) { $('adm-note').textContent = 'Koppla upp mot databasen först.'; $('adm-box').hidden = false; $('adm-qr').hidden = true; return; }
-  if (!S.adm) { S.adm = newAdm(); save(); }
+  if (!S.adm || S.adm.length < 32) { S.adm = newAdm(); save(); }
   const q = qrcode(0, 'M'); q.addData(admUrl()); q.make(); $('adm-qr').src = q.createDataURL(5, 2); $('adm-qr').hidden = false;
   $('adm-note').textContent = 'Skanna med admin-mobilen. Byt admin-kod om fel person har fått den, då slutar den gamla att fungera.'; $('adm-box').hidden = false;
 }
