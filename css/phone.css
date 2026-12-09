@@ -67,3 +67,8 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .acl{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}.acl select{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid #b07ad6;background:#1c1030;color:#fff}
 .admt{display:block;margin:10px auto 0;appearance:none;border:1px dashed #b07ad6;background:transparent;color:#d9b8f2;font:inherit;font-weight:700;font-size:13px;border-radius:999px;padding:4px 14px;opacity:.7}
 .adm h2{display:flex;justify-content:space-between;align-items:center}.adm .admx{min-height:0;width:36px;height:30px;font-size:16px;background:#3b2a52;border-radius:10px}
+/* admin buttons coloured by what they do */
+.adm button[data-c=start]{background:#1f7a4c}.adm button[data-c=stop]{background:#b3262f}
+.adm button[data-c=next]{background:#2f5fb3}.adm button[data-c=prog],.adm button[data-c=final]{background:#7d3fb0}
+.adm button[data-c=close],.adm button[data-c=open]{background:#e9b43c;color:#2a1a05}.adm button[data-c=warm]{background:#b34a12}
+.adm button[data-c=redo]{background:#4a5675}
