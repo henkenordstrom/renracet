@@ -26,9 +26,11 @@ function onState(d) {
   state = d && d.warm && me ? Object.assign({}, d, { stage: 'warm', run: d.warm.id * 100 + wRound, status: 'running', ctrl: d.warm.ctrl, need: 12, runners: [], live: [], fin: 0, warm: 1, beatAt: 0 }) : d && d.stage ? d : null;
   const k = state ? state.stage + ':' + (state.run || 0) : '';
   if (state && (state.status === 'countdown' || state.status === 'running') && k !== runKey) { runKey = k; count = 0; sent = 0; combo = 0; lastB = -1; }
+  // came back mid-race (reloaded, battery swap, lost network): carry on from the steps the tv already has
+  if (state && state.status === 'running' && !state.warm && k !== resumeK && myId() >= 0) { resumeK = k; net.get(tapPath(), 2500).then(v => { if (runKey === k && +v > count) { count = sent = +v; view(); } }).catch(() => {}); }
   view();
 }
-let lastStateJ = '', wRaw = null, wRound = 0, warmT = 0;
+let resumeK = '', lastStateJ = '', wRaw = null, wRound = 0, warmT = 0;
 function warmAgain() { warmT = 0; wRound++; lastStateJ = ''; if (wRaw) onState(wRaw); }
 const stL = net.listen(`rooms/${room}/state`, d => { dg(d); onState(d); }, on => { live = on; if (on) beat(); view(); });
 // a backstop in case the live connection has silently died
