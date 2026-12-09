@@ -14,5 +14,5 @@ await tv.screenshot({path:require('./pw').shots+'/f-idle'+r+'.png'});
 const done=await tv.$eval('#ov',e=>!e.hidden);console.log('run',r,'finished without taps?',done);
 let go=true;(async()=>{while(go){try{await p.dispatchEvent('#tap','pointerdown',{},{timeout:200})}catch(e){};await p.waitForTimeout(60).catch(()=>{})}})();
 await tv.waitForSelector('#ov:not([hidden])',{timeout:30000});go=false;console.log('finished after taps', await tv.$eval('#res',e=>e.innerText.split('\n').slice(0,4).join(' ')));
-await tv.waitForTimeout(500);await tv.click('#res-redo');await tv.waitForTimeout(500);}
+await tv.waitForTimeout(500);await tv.click('#res-redo'); await tv.click('#res-redo');await tv.waitForTimeout(500);}
 console.log(errs);await b.close();})();

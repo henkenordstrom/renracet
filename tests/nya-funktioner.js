@@ -28,7 +28,7 @@ const pw = require('./pw');
   await tv.click('#go'); await tv.waitForTimeout(4200);
   console.log('stopp syns', await tv.isVisible('#stop'), '| mobil överst:', await ph[0].$eval('main > *', e => e.id || e.className));
   await ph[0].screenshot({ path: pw.shots + '/mobil-placering-overst.png' });
-  await tv.click('#stop'); await tv.waitForTimeout(1500);
+  await tv.click('#stop'); await tv.click('#stop'); await tv.waitForTimeout(1500);
   console.log('efter stopp tv:', await tv.textContent('#now-t'), '| state', (await st(room)).status, '| mobil:', (await ph[0].$eval('main', e => e.innerText)).replace(/\n/g, ' '));
   const runRace = async () => {
     await tv.click('#go'); await tv.waitForTimeout(4200);
@@ -37,7 +37,7 @@ const pw = require('./pw');
   };
   const ctrls = [];
   // kvalet, kör om det en gång, sedan resten
-  await runRace(); await tv.click('#res-redo'); await tv.waitForTimeout(500); console.log('kör om: tillbaka till', await tv.textContent('#now-t'));
+  await runRace(); await tv.click('#res-redo'); await tv.click('#res-redo'); await tv.waitForTimeout(500); console.log('kör om: tillbaka till', await tv.textContent('#now-t'));
   for (let i = 0; i < 12; i++) {
     if (!(await tv.isVisible('#go')) || await tv.$eval('#go', e => e.disabled)) break;
     const p = runRace(); await tv.waitForTimeout(1200); ctrls.push((await tv.textContent('#now-t')) + '=' + (await st(room)).ctrl); await p;

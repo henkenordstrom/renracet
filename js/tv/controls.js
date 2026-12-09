@@ -38,7 +38,8 @@ $('emg-list').onclick = e => {
   else { S.gone = S.gone || {}; S.gone[+v] = 1; }
   save(); render();
 };
-$('undo').onclick = redo; $('redo').onclick = redo; $('stop').onclick = stopRace; $('final-btn').onclick = () => showFinal(false); $('warm').onclick = toggleWarm; $('prog-btn').onclick = showProg;
+// run again and stop need a second click within four seconds
+$('undo').onclick = () => confirmBtn($('undo'), 'Klicka igen: kör om', redo); $('redo').onclick = () => confirmBtn($('redo'), 'Klicka igen: kör om', redo); $('stop').onclick = () => confirmBtn($('stop'), 'Klicka igen: stoppa', stopRace); $('final-btn').onclick = () => showFinal(false); $('warm').onclick = toggleWarm; $('prog-btn').onclick = showProg;
 
 const TMIN = () => Math.min(500, Math.max(5, S.tmin || S.taps || 40)), TMAX = () => Math.max(TMIN(), Math.min(500, S.tmax || S.taps || 80));
 const TAPS = () => race && race.need ? race.need : Math.round((TMIN() + TMAX()) / 2), tapsText = () => TMIN() === TMAX() ? `${TMIN()}` : `${TMIN()}–${TMAX()}`;

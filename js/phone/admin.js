@@ -23,7 +23,7 @@ function admView() {
   if (!busy && raw && (st === 'finished' || (st === 'done' && !raw.nextLabel))) btns.push(['final', raw.finOpen ? 'Stäng slutresultatet på TV:n' : 'Visa slutresultatet på TV:n']);
   if (!busy && raw && raw.canProg) btns.push(['prog', raw.progOpen ? 'Stäng programmet på TV:n' : 'Visa programmet på TV:n', 1]);
   if (!busy && st !== 'finished') btns.push(['warm', raw && raw.warm ? 'Avsluta uppvärmningen' : 'Starta uppvärmning', 1]);
-  if ((st === 'lobby' || st === 'done' || st === 'finished') && raw.canRedo) btns.push(['redo', 'Kör om senaste loppet', 1]);
+  if ((st === 'lobby' || st === 'done' || st === 'finished') && raw.canRedo) btns.push(['redo', admArm === 'redo' ? 'Tryck igen för att köra om' : 'Kör om senaste loppet', 1]);
   if (st === 'lobby' || st === 'done' || st === 'finished') btns.push(['open', admArm === 'open' ? 'Tryck igen: resultaten nollas' : 'Öppna anmälan igen', 1]);
   const key = st + '|' + !!(state && state.warm) + '|' + (state && state.label) + '|' + (state && state.nextLabel) + '|' + (state && raw.canRedo) + '|' + (raw && raw.canProg) + '|' + (raw && raw.progOpen) + '|' + (raw && raw.finOpen) + '|' + JSON.stringify(raw && !busy && raw.cnext || null) + '|' + admArm + '|' + admMsg + '|' + admOpen;
   if (key === admLast) return; admLast = key;
@@ -35,7 +35,7 @@ function admView() {
   const sel = $('adm-ctrl'); if (sel) sel.onchange = () => { admMsg = 'Skickar…'; admView(); sendCmd('ctrl:' + sel.value).then(() => { admMsg = 'Skickat till tv:n ✓'; }).catch(e => { admMsg = 'Kunde inte skicka: ' + e.message; }).finally(() => { admView(); setTimeout(() => { admMsg = ''; admView(); }, 3000); }); };
   el.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => {
     const c = b.dataset.c;
-    if ((c === 'open' || c === 'stop') && admArm !== c) { admArm = c; admView(); setTimeout(() => { if (admArm === c) { admArm = ''; admView(); } }, 4000); return; }
+    if ((c === 'open' || c === 'stop' || c === 'redo') && admArm !== c) { admArm = c; admView(); setTimeout(() => { if (admArm === c) { admArm = ''; admView(); } }, 4000); return; }
     admArm = ''; admMsg = 'Skickar…'; admView();
     sendCmd(c).then(() => { admMsg = 'Skickat till tv:n ✓'; }).catch(e => { admMsg = 'Kunde inte skicka: ' + e.message; }).finally(() => { admView(); setTimeout(() => { admMsg = ''; admView(); }, 3000); });
   });
