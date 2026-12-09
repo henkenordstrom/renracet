@@ -79,3 +79,4 @@ All data ligger under `rooms/<S.room>`. `S.room` är 32 tecken A–Z0–9 (`newR
 - Namn rensas med `cleanName()` (finns i både `js/tv/state.js` och `js/phone/core.js`): högst 10 tecken, inga kontrolltecken eller < >. Firebase-regeln tillåter högst 20 tecken under `players`.
 - Förslag på antal heat: `hcSuggest(n)` och `finalsFor(n, h)` i `state.js`, rutan `#hc-tip` i `render.js`. Rutan visas efter anmälan och före kvalet. "Behåll" sparas i `S.hcKeep`.
 - Lotta: `lotta()` i `race.js` kör spelautomaten och sparar valet i `S.drawn[k]`. `drawnFor(k)` gör att `CTRL(k)` visar det lottade direkt, och `run()` använder det utan att lotta om. Admin-kommandot heter `lotta`, och `st.canLotta` skickas till mobilerna.
+- Hemlig upprepar aldrig styrningen från loppet innan: `randDraw()` hoppar över `S.lastCtrl`, som sätts i `run()`. TV:n söker efter en ny version varje minut med `verCheck()` i `controls.js`, och knappen `#newver` laddar om sidan med `?v=`.

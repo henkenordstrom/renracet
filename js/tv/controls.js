@@ -62,6 +62,8 @@ const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna
 const RANDS = ['tap', 'beat', 'zone', 'draw', 'math', 'color', 'word', 'flick'];
 // the ones Hemlig may land on, chosen under Styrning (S.randSet); none ticked means all
 const randPool = () => { const r = (S.randSet || []).filter(c => RANDS.includes(c)); return r.length ? r : RANDS; };
+// a draw never repeats the steering of the race before (S.lastCtrl), as long as there is something else to pick
+const randDraw = () => { const p = randPool(), q = p.length > 1 ? p.filter(c => c !== S.lastCtrl) : p; return q[Math.floor(Math.random() * q.length)]; };
 function randRows() {
   const on = randPool();
   $('rand-set').innerHTML = RANDS.map(c => `<label><input type="checkbox" data-r="${c}"${on.includes(c) ? ' checked' : ''}> ${CTRLS[c]}</label>`).join('');
@@ -109,6 +111,11 @@ addEventListener('keydown', e => {
 });
 $('names').value = S.names.join('\n');
 bindPlan(); musInit(); randRows();
+// a new version on the site: ask the page itself every minute (a fresh address each time, so no cache answers) and offer a reload
+let newVer = 0;
+const verCheck = () => fetch('index.html?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/const VERSION = (\d+)/); if (m && +m[1] > VERSION) { newVer = +m[1]; $('newver').textContent = `Ny version ${newVer} finns – ladda om`; $('newver').hidden = false; } }).catch(() => {});
+$('newver').onclick = () => { if (race) return; const u = new URL(location.href); u.searchParams.set('v', newVer); location.replace(u.href); };
+setTimeout(verCheck, 5000); setInterval(verCheck, 60000);
 $('tscale').value = String(S.tscale || 1); $('tscale').onchange = () => { S.tscale = +$('tscale').value; save(); render(); size(); };
 $('autoall').checked = !!S.autoAll; $('autoall').onchange = () => { S.autoAll = $('autoall').checked; if (S.autoAll) warm = null; save(); render(); };
 $('lowfx').checked = !!S.lowfx; $('lowfx').onchange = () => { S.lowfx = $('lowfx').checked; save(); size(); };

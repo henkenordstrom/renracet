@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 40;
+const VERSION = 41;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -18,7 +18,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 <div class="band"><div class="wrap">
   <header>
     <div><h1>Renracet</h1><p class="sub">Julfestens stora renlopp. Styr din ren med mobilen!</p></div>
-    <div class="ctl"><button class="btn sm" id="undo" type="button">Kör om senaste loppet</button><button class="btn sm" id="set-btn" type="button" aria-haspopup="dialog">Inställningar</button><button class="btn sm" id="tv" type="button" aria-pressed="false">Storbildsläge</button></div>
+    <div class="ctl"><button class="btn sm go" id="newver" type="button" hidden></button><button class="btn sm" id="undo" type="button">Kör om senaste loppet</button><button class="btn sm" id="set-btn" type="button" aria-haspopup="dialog">Inställningar</button><button class="btn sm" id="tv" type="button" aria-pressed="false">Storbildsläge</button></div>
   </header>
 
   <div class="stage">
