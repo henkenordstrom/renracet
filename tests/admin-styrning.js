@@ -15,6 +15,14 @@ const pw = require('./pw');
   await admin.selectOption('#adm-ctrl', 'math'); await tv.waitForTimeout(2500);
   const k1 = await tv.evaluate(() => [S.ctrlK.h0, $('ctrl-now').value]); console.log('TV efter val:', k1.join(','));
   if (k1[0] !== 'math' || k1[1] !== 'math') fail('TV:n fick inte styrningen');
+  // during the race the panel is folded away, and Stop needs two taps
+  await admin.click('.adm button[data-c=start]'); await tv.waitForTimeout(5000);
+  const folded = !!(await admin.$('#admt')) && !(await admin.$('.adm button[data-c=stop]'));
+  await admin.click('#admt'); await admin.click('.adm button[data-c=stop]'); await tv.waitForTimeout(2000);
+  const after1 = await tv.evaluate(() => !!race); await admin.screenshot({ path: pw.shots + '/admin-stopp.png' });
+  await admin.click('.adm button[data-c=stop]'); await tv.waitForTimeout(2500);
+  const after2 = await tv.evaluate(() => !!race); console.log('ihopfälld', folded, '| kör efter ett tryck', after1, '| kör efter två', after2);
+  if (!folded || !after1 || after2) fail('stoppknappen beter sig fel');
   await admin.selectOption('#adm-ctrl', 'auto'); await tv.waitForTimeout(2500);
   await admin.click('.adm button[data-c=start]'); await tv.waitForSelector('#ov:not([hidden])', { timeout: 60000 }); await tv.waitForTimeout(2500);
   const lbl = await admin.textContent('.adm button[data-c=final]').catch(() => ''); console.log('knapp:', lbl);
