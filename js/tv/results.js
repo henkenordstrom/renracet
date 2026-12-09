@@ -24,7 +24,17 @@ function showRes(k, order) {
   const gala = k === 'a' || one();
   if (gala) $('res').querySelector('.big').insertAdjacentHTML('beforebegin', '<p class="crown">👑</p>');
   $('res').classList.toggle('wide', n > 10); $('ov').classList.toggle('gala', gala); $('ov').hidden = false; $('res-next').focus({ preventScroll: true }); $('res').scrollTop = 0;
-  $('res-next').onclick = () => { hideRes(); if (!nx) showFinal(true); };
+  $('res-next').onclick = () => { hideRes(); if (!nx) showFinal(false); };
   $('res-redo').onclick = redo;
 }
-function hideRes() { $('ov').hidden = true; $('ov').classList.remove('gala'); $('res').classList.remove('final'); if (shownRes) { shownRes = null; pushState(); } }
+function hideRes() { const p = progOpen; progOpen = false; $('ov').hidden = true; $('ov').classList.remove('gala'); $('res').classList.remove('final', 'prog'); if (shownRes || p) { shownRes = null; pushState(); } }
+// the whole tournament on the big screen between races: every heat and final and who is where
+let progOpen = false;
+function showProg() {
+  if (race || one() || !S.res.q || regPhase()) return;
+  hideRes();
+  $('res').innerHTML = `<p class="ey">Programmet</p><div class="pgrid">${heatsArr().map((_, i) => card('h' + i)).join('')}</div><div class="pgrid fins">${card('c') + card('b') + card('a')}</div>
+    <div class="ctl" style="justify-content:center;margin-top:12px"><button class="btn go" id="res-close" type="button">Stäng</button></div>`;
+  $('res').classList.add('wide', 'prog'); $('ov').hidden = false; progOpen = true; $('res').scrollTop = 0; $('res-close').focus({ preventScroll: true });
+  $('res-close').onclick = hideRes; pushState();
+}

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 28;
+const VERSION = 29;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -26,9 +26,9 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
     <div class="ov" id="ov" hidden><div class="res" id="res" role="dialog" aria-live="polite"></div></div>
   </div>
   <div class="now">
-    <div><b id="now-t">Heat 1</b><br><span id="now-s"></span><br><small id="diag" style="color:var(--muted);font-size:12.5px"></small></div>
+    <div><b id="now-t">Heat 1</b><br><span id="now-s"></span></div>
     <div class="qr" id="qr" hidden><img id="qr-img" alt="QR-kod: skanna för att styra din ren med mobilen"><span>Skanna och styr<br>din ren med mobilen<br><b id="qr-code"></b></span></div>
-    <div class="ctl"><button class="btn warn" id="stop" type="button" hidden>Stoppa loppet</button><button class="btn" id="redo" type="button" hidden>Kör om senaste</button><button class="btn" id="final-btn" type="button" hidden>Slutresultat</button><button class="btn" id="warm" type="button" hidden>Uppvärmning</button><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><select class="btn sel" id="ctrl-now" aria-label="Styrning i nästa lopp" hidden></select><button class="btn go" id="go" type="button">Starta loppet</button></div>
+    <div class="ctl"><button class="btn warn" id="stop" type="button" hidden>Stoppa loppet</button><button class="btn" id="redo" type="button" hidden>Kör om senaste</button><button class="btn" id="final-btn" type="button" hidden>Slutresultat</button><button class="btn" id="prog-btn" type="button" hidden>Visa programmet</button><button class="btn" id="warm" type="button" hidden>Uppvärmning</button><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><select class="btn sel" id="ctrl-now" aria-label="Styrning i nästa lopp" hidden></select><button class="btn go" id="go" type="button">Starta loppet</button></div>
   </div>
 
   <div class="cols">
@@ -115,6 +115,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
       <label for="db" class="note" style="display:block;margin:0 0 6px">Adressen till er Firebase-databas</label>
       <input id="db" placeholder="https://renracet-…firebasedatabase.app" autocomplete="off" spellcheck="false">
       <p class="note" id="mob-note"></p>
+      <p class="note" style="margin-top:4px">Senast: <span id="diag">inget skickat än</span></p>
       <div class="ctl" style="margin-top:10px"><button class="btn" id="db-go" type="button">Koppla upp</button><button class="btn" id="room-new" type="button">Ny rumskod</button></div>
       <h3 style="margin-top:16px">Admin på mobilen</h3>
       <p class="note">Den som skannar admin-QR:en får knappar på mobilen för att stänga och öppna anmälan, starta, stoppa och köra om lopp och gå vidare efter resultatet. Visa den bara för den som ska vara admin.</p>

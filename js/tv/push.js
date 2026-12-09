@@ -32,7 +32,7 @@ function pushState() {
     const nk = st.status === 'done' ? current() : stages().slice(i + 1).find(x => !S.res[x] && field(x).length);
     if (nk && nk !== st.stage) { st.next = field(nk); st.nextLabel = stageName(nk); }
   }
-  st.keys = S.keys || []; st.ctrl = CTRL(st.stage); if (warm && !race) st.warm = { ctrl: warm.ctrl, id: warm.id }; st.canRedo = !race && stages().some(s => S.res[s]); st.v = VERSION;
+  st.keys = S.keys || []; st.ctrl = CTRL(st.stage); if (warm && !race) st.warm = { ctrl: warm.ctrl, id: warm.id }; st.canRedo = !race && stages().some(s => S.res[s]); st.canProg = !race && !one() && !!S.res.q && !regPhase(); st.progOpen = progOpen; st.v = VERSION;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');
   net.put(`rooms/${S.room}/state`, st).then(() => diag(`Skickat till mobilerna: ${st.status} ${at} ✓`)).catch(e => { lastState = ''; diag(`Kunde inte skicka ${st.status} ${at}: ${e.message}`, true); setTimeout(pushState, 1500); });

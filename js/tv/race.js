@@ -2,7 +2,6 @@
 // ---------- race canvas ----------
 const cv = $('cv'), fig = $('fig'), ctx = cv.getContext('2d');
 let W = 0, H = 0, race = null, flakes = [];
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lowfx = () => !!S.lowfx, TS = () => S.tscale || 1;
 function lanesNow() { if (race) return race.runners.length; const k = current(), lastK = stages().filter(x => S.res[x]).pop(); return Math.max(2, (k ? field(k) : lastK ? S.res[lastK] : []).length || 4); }
 function size() {
@@ -93,16 +92,7 @@ function deer(x, y, s, ph, col, num, lead) {
 }
 function paint(t) {
   if (!W) return;
-  // camera: a gentle zoom towards the finish when the two leaders are neck and neck
-  let zt = 1;
-  if (race && race.status === 'running' && !race.order.length && !lowfx() && race.runners.length > 1) {
-    const [a, b] = race.runners.slice().sort((x, y) => y.pos - x.pos);
-    if (a.pos > .78 && a.pos - b.pos < .035) zt = 1.16;
-  }
-  if (race) race.z = (race.z || 1) + (zt - (race.z || 1)) * .05;
-  const z = race ? race.z : 1;
   ctx.save();
-  if (z > 1.002) { const g0 = geo(lanesNow()), fx = g0.x1 - (g0.x1 - g0.x0) * .12, fy = H * .58; ctx.translate(fx, fy); ctx.scale(z, z); ctx.translate(-fx, -fy); }
   const k = current(), lastK = stages().filter(x => S.res[x]).pop(), ids = race ? race.runners.map(r => r.id) : regPhase() ? [] : k ? field(k) : lastK ? S.res[lastK] : [];
   const n = Math.max(2, ids.length || 4);
   bg(n, t);
@@ -129,8 +119,7 @@ function paint(t) {
   });
   if (!ids.length) { if (regPhase()) drawReg(top); else { ctx.fillStyle = '#14213d'; ctx.textAlign = 'center'; ctx.font = '700 16px Nunito,sans-serif'; ctx.fillText('Lägg till deltagare under Inställningar', W / 2, top + 50); } }
   ctx.restore();
-  if (!reduce && !lowfx()) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
-  if (race && race.photo) photoFinish();
+  if (!lowfx()) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
   if (race && race.reveal) reveal();
 }
 // a gold star over the leader and how many steps ahead of the second they are
@@ -146,15 +135,9 @@ function leadMark(dx, dy, s, lh) {
     if (g >= 1) { const f = Math.round(Math.max(11, Math.min(18 * TS(), lh * .26 * TS()))); ctx.font = `800 ${f}px Nunito,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#14213d'; const tx = `+${g} steg`, ty = Math.max(R + 2, y); ctx.strokeText(tx, x + R + 4, ty); ctx.fillStyle = '#ffd166'; ctx.fillText(tx, x + R + 4, ty); ctx.textBaseline = 'alphabetic'; }
   }
 }
-// photo finish: a flash and a banner with the winner when the first reindeer crosses the line
-function photoFinish() {
-  const el = performance.now() - race.photo; if (el > 1800) return;
-  if (el < 260 && !lowfx()) { ctx.fillStyle = `rgba(255,255,255,${(1 - el / 260) * .8})`; ctx.fillRect(0, 0, W, H); }
-  banner(`📸 MÅLFOTO: ${nm(race.order[0])}`, el > 1300 ? 1 - (el - 1300) / 500 : 1);
-}
 // the secret steering is revealed at the start and shown for a few seconds
 function reveal() {
-  const el = performance.now() - race.reveal; if (el > 6000 || race.photo) return;
+  const el = performance.now() - race.reveal; if (el > 6000 || race.tFirst) return;
   banner(`🎲 Styrning: ${CTRLS[race.pick]}!`, el > 5500 ? 1 - (el - 5500) / 500 : Math.min(1, el / 250));
 }
 function banner(tx, a) {
@@ -242,10 +225,12 @@ function step(ts) {
     r.pos += v * dt; r.ph += v * dur() * dt * 12;
     if (r.pos >= 1) { race.order.push(r.id); r.place = race.order.length; r.time = t; }
   });
+  race.rung = race.rung || 0; while (race.rung < race.order.length) finBell(++race.rung);
   flakes.forEach(f => { f.y += f.v * dt; if (f.y > 1) { f.y = 0; f.x = Math.random(); } });
-  if (race.order.length && !race.tFirst) { race.tFirst = t; race.photo = performance.now(); }
+  if (race.order.length && !race.tFirst) race.tFirst = t;
   if (race.order.length < race.runners.length && ((race.tFirst && t - race.tFirst > Math.max(8, dur() * 1.5)) || t > Math.max(90, dur() * 8))) {
     race.runners.filter(r => !r.place).sort((a, b) => b.pos - a.pos).forEach(r => { race.order.push(r.id); r.place = race.order.length; });
+    race.rung = race.order.length;
   }
   if (ts - (race.liveAt || 0) > 500) { race.liveAt = ts; pushState(); }
   paint(t); beatPulse(); if (t < .8 && (race.runners.some(r => r.mob) || CTRL(race.k) === 'auto')) bigText('KÖR!', 1 - t / .8);

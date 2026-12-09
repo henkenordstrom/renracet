@@ -30,6 +30,16 @@ function fanfare(big) {
   [0, .1, .2, .3].forEach(o => bell(ac, out, N.C6 * (o === .3 ? 1.5 : 1), t + end + o, .08));
   for (let i = 0; i < (big ? 14 : 8); i++) jingle(ac, out, t + end + i * .11, .25 * (1 - i / 16));
 }
+// a sleigh bell for every reindeer that crosses the line: brighter for the winner, never more than one at a time in a crowd
+let finBellAt = 0;
+function finBell(place) {
+  if (S.sound === false) return; const ac = audio(); if (!ac) return;
+  const now = ac.currentTime; if (place > 1 && now - finBellAt < .09) return; finBellAt = now;
+  const out = ac.createGain(); out.gain.value = .45; out.connect(ac.destination);
+  const f = place === 1 ? 1568 : place <= 3 ? 1318.5 : 1046.5, v = place === 1 ? .16 : .09;
+  bell(ac, out, f, now + .01, v); jingle(ac, out, now + .01, place === 1 ? .3 : .15);
+  if (place === 1) { bell(ac, out, f * 1.26, now + .13, v * .8); jingle(ac, out, now + .12, .22); }
+}
 let confAF = 0;
 function confetti(big) {
   const cv = $('confetti'), c = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);

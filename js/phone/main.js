@@ -37,7 +37,8 @@ setInterval(() => {
   const busy = state && inRace() && state.status !== 'done', gap = busy ? 350 : 2500;
   if (polling || document.visibilityState !== 'visible' || Date.now() - lastPoll < gap) return;
   polling = true; lastPoll = Date.now();
-  net.get(`rooms/${room}/state`, 2500).then(d => { dg(d); onState(d); }).catch(e => { $('dg').textContent = 'kan inte nå databasen: ' + e.message; }).finally(() => { polling = false; });
+  net.get(`rooms/${room}/state`, 2500).then(d => { dg(d); onState(d); }).catch(e => { if (adm) $('dg').textContent = ' · kan inte nå databasen: ' + e.message; }).finally(() => { polling = false; });
 }, 250);
-function dg(d) { $('dg').textContent = `rum ${room.slice(0, 4)} · tv: ${d && d.status || 'inget'} ${d && d.stage || ''} · ${new Date().toLocaleTimeString('sv-SE')}`; }
+// status line for the admin phone only
+function dg(d) { if (!adm) return; $('dg').textContent = ` · rum ${room.slice(0, 4)} · tv: ${d && d.status || 'inget'} ${d && d.stage || ''} · ${new Date().toLocaleTimeString('sv-SE')}`; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { beat(); net.get(`rooms/${room}/state`).then(onState).catch(() => {}); } });

@@ -10,7 +10,7 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | Fil | Ansvar |
 |---|---|
 | `js/tv/state.js` | `S` (inställningar, sparas i localStorage), kval → heat → finaler, seedning, `current()`, `field()` |
-| `js/tv/race.js` | Canvas-banan, renarna, anmälda på banan, nedräkning, `run()` / `step()` / `finish()`, `stopRace()`, `redo()`. Effekter: kamerazoom (`race.z`), hovspår, `leadMark()` (stjärna + "+N steg"), `photoFinish()`. `lowfx()` = inställningen Färre effekter, `TS()` = textstorlek. `window.renFps` mäter bildfrekvensen |
+| `js/tv/race.js` | Canvas-banan, renarna, anmälda på banan, nedräkning, `run()` / `step()` / `finish()`, `stopRace()`, `redo()`. Effekter: hovspår, `leadMark()` (stjärna + "+N steg"), `reveal()` och `banner()`. `lowfx()` = inställningen Färre effekter, `TS()` = textstorlek. `window.renFps` mäter bildfrekvensen |
 | `js/tv/beat.js` | Tryck i takt: trummor och blinkande ram på TV:n, synkat med `net.now()` |
 | `js/tv/celebrate.js` | `audio()`, fanfar och konfetti efter loppet |
 | `js/tv/music.js` | Bakgrundsmusik (mp3 i IndexedDB), tonas ner under lopp och fanfar |
@@ -60,3 +60,11 @@ I nödläget visar fliken Deltagare en lista (`#ppl-emg`, `emgAdd` i `js/tv/cont
 
 ## Säkerhet
 All data ligger under `rooms/<S.room>`. `S.room` är 32 tecken A–Z0–9 (`newRoom()` i `js/tv/phones.js`). TV:n visar bara de 4 första tecknen. Admin-nyckeln `S.adm` är också 32 tecken och används bara som HMAC-nyckel, den skickas aldrig till databasen. Reglerna finns i `FIREBASE-REGLER.md`. `tests/mock-firebase.js` följer samma regler och svarar 401 på allt annat. Lägg därför aldrig data utanför `rooms/<nyckel>/`.
+
+## Ljud, effekter och programmet
+- `finBell(place)` i `celebrate.js` ringer en bjällra på TV:n för varje ren i mål. Den anropas från `step()` via `race.rung`.
+- Fanfar och konfetti kommer bara vid målgång (`celebrate`), aldrig när slutresultatet öppnas.
+- Spelets effekter följer bara `S.lowfx`, inte datorns inställning för minskad rörelse.
+- `showProg()` i `results.js` visar hela programmet i overlayen. Det fungerar efter kvalet och mellan alla lopp. Admin-kommandot heter `prog`, och `st.canProg`/`st.progOpen` skickas till mobilerna.
+- Musiken går genom `musGraph()` i `music.js`: förstärkning `MUS_BOOST` (2,2) och en limiter. Fanfar, takt och bjällror påverkas inte.
+- Statusraderna visas bara för den som styr: `#diag` ligger under Inställningar → Mobiler på TV:n, och `#dg` på mobilen visas bara för admin.
