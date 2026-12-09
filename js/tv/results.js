@@ -27,7 +27,7 @@ function showRes(k, order) {
   $('res-next').onclick = () => { hideRes(); if (!nx) showFinal(false); };
   $('res-redo').onclick = redo;
 }
-function hideRes() { const p = progOpen; progOpen = false; $('ov').hidden = true; $('ov').classList.remove('gala'); $('res').classList.remove('final', 'prog'); if (shownRes || p) { shownRes = null; pushState(); } }
+function hideRes() { const p = progOpen || $('res').classList.contains('final'); progOpen = false; $('ov').hidden = true; $('ov').classList.remove('gala'); $('res').classList.remove('final', 'prog'); if (shownRes || p) { shownRes = null; pushState(); } }
 // the whole tournament on the big screen between races: every heat and final and who is where
 let progOpen = false;
 function showProg() {

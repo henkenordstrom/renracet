@@ -64,3 +64,4 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .mq small{display:block;font-size:17px;color:var(--muted);font-weight:700;margin-bottom:4px}
 .mq .cw{display:block;font-size:52px;letter-spacing:.06em;overflow-wrap:anywhere}
 .mans.words button{font-size:24px;padding:6px;overflow-wrap:anywhere;background:radial-gradient(circle at 50% 35%,#3a4f86,#26386a);box-shadow:0 6px 0 #142047}
+.acl{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}.acl select{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid #b07ad6;background:#1c1030;color:#fff}

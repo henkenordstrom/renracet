@@ -17,7 +17,7 @@ setInterval(() => {
   if (busy || !state || !me || state.warm || state.status !== 'running' || count === sent) return;
   busy = true; const c = count;
   net.put(tapPath(), c).then(() => { sent = c; }).catch(() => {}).finally(() => { busy = false; });
-}, 250); // the steps since last time go together, four times a second
+}, 125); // the steps since last time go together, eight times a second
 function beat() { if (me) net.put(`rooms/${room}/players/${me.key}`, { name: me.name, j: me.j, t: { '.sv': 'timestamp' }, n: Math.random() }).catch(() => {}); }
 setInterval(beat, 4000);
 const clk = () => net.sync(`rooms/${room}/clock/${me ? me.key : 'x' + Math.random().toString(36).slice(2, 8)}`);

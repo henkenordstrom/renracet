@@ -53,9 +53,9 @@ $('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('s
 ['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
 // steering can differ between the qualifier (q), the heats or a single race (h) and the finals (f)
-const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt', color: 'Färgfällan', word: 'Ordpusslet', auto: 'Slump', rand: 'Hemlig (lottas vid start)' };
+const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt', color: 'Färgfällan', word: 'Ordpusslet', flick: 'Flick', auto: 'Slump', rand: 'Hemlig (lottas vid start)' };
 // what a secret draw can land on
-const RANDS = ['tap', 'beat', 'zone', 'draw', 'math', 'color', 'word'];
+const RANDS = ['tap', 'beat', 'zone', 'draw', 'math', 'color', 'word', 'flick'];
 const cgrp = k => one() || !k ? 'h' : k === 'q' ? 'q' : 'abc'.includes(k) ? 'f' : 'h';
 const okC = c => CTRLS[c] ? c : '';
 // steering for a group in settings, and for one race: its own choice from the button by the start button, else its group

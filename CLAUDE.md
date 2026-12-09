@@ -33,6 +33,7 @@ Filerna laddas i den här ordningen och delar globala variabler (`S`, `race`, `n
 | `js/phone/zone.js` | Styrsättet Träffa gröna zonen |
 | `js/phone/draw.js` | Styrsättet Rita mönster (mönsterlista `PATTERNS`, likhet i `likeness`) |
 | `js/phone/quiz.js` | Frågestyrsätten Räkna rätt, Färgfällan och Ordpusslet (generatorer i `QUIZ`, ordlista i `WORDS`) |
+| `js/phone/flick.js` | Styrsättet Flick (skeeball): svep bollen mot ringarna (6/4/2 steg) och hörnhålen (8). Kopieras även in i `tools/styrtest.html` |
 | `js/phone/main.js` | Namnformuläret, tar emot läget från TV:n (live + polling) |
 
 ## Data i Firebase (`rooms/<RUM>/`)
@@ -73,5 +74,5 @@ All data ligger under `rooms/<S.room>`. `S.room` är 32 tecken A–Z0–9 (`newR
 - Mobilerna lyssnar bara på `state` och på sin egen placering `pl/<id>`, som är `{ v: plats*2 + (i mål ? 1 : 0), r: run % 1e6 }`. `pushPlaces()` i `push.js` skickar bara det som ändrats, högst 2 gånger per sekund.
 - `state` skickas bara när läget ändras, och inte under loppet.
 - TV:n lyssnar på `players`, `taps` och `cmd` var för sig, aldrig på sina egna skrivningar.
-- Att fråga direkt med GET är bara en reserv för när liveanslutningen är tyst. Mobilerna skickar sina steg 4 gånger per sekund.
+- Att fråga direkt med GET är bara en reserv för när liveanslutningen är tyst. Mobilerna skickar sina steg 8 gånger per sekund.
 - `tests/mock-firebase.js` räknar byte. `hela-kvallen` skriver ut datamängden för TV:n och per mobil och sparar `data.json`.

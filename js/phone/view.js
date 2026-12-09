@@ -50,6 +50,10 @@ function raceView(lab) {
     set(`${hdr('Du är med! Den här gången ritar du av julmönster med fingret.')}<div class="dwrap"><p class="dname" id="dname"></p><canvas id="dcv" class="dcv"></canvas></div><p class="fb" id="fb"></p>`, true);
     drawSetup(running); return;
   }
+  if (flickMode()) {
+    set(`${hdr('Du är med! Den här gången är det Flick: svep bollen uppför banan mot ringarna. Svårare mål ger fler steg.')}<div class="dwrap"><p class="dname" id="fname"></p><canvas id="fcv" class="dcv fcv"></canvas></div><p class="fb" id="fb"></p>`, true);
+    flickSetup(running); return;
+  }
   if (quizMode()) {
     set(`${hdr({ math: 'Du är med! Den här gången gäller det att räkna rätt.', color: 'Du är med! Färgfällan: tryck på färgen ordet är skrivet i, inte vad det står.', word: 'Du är med! Ordpusslet: lista ut vilket julord bokstäverna bildar.' }[state.ctrl])}<div class="mwrap"><p class="mq" id="mq"></p><div class="mans" id="mans"></div></div><p class="fb" id="fb"></p>`, true);
     quizSetup(running); return;

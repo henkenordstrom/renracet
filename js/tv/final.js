@@ -37,5 +37,6 @@ function showFinal(celebrateIt) {
     <div class="ctl" style="justify-content:center;margin-top:12px"><button class="btn go" id="res-close" type="button">Stäng</button></div>`;
   $('res').classList.add('wide', 'final'); $('ov').classList.add('gala'); $('ov').hidden = false; $('res-close').focus({ preventScroll: true }); $('res').scrollTop = 0;
   $('res-close').onclick = hideRes;
+  pushState();
   if (celebrateIt) { fanfare(true); confetti(true); musHold = Date.now() + 4500; }
 }

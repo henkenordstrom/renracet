@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 30;
+const VERSION = 31;
 document.write(`<link rel="stylesheet" href="css/phone.css?v=${VERSION}">`);
 </script>
 </head>
@@ -25,7 +25,7 @@ document.write(`<link rel="stylesheet" href="css/phone.css?v=${VERSION}">`);
 <div id="adm"></div>
 <p style="margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)">Version <span class="ver"></span><span id="dg"></span></p>
 <script>
-['net.js', 'js/phone/core.js', 'js/phone/screen.js', 'js/phone/admin.js', 'js/phone/view.js', 'js/phone/beat.js', 'js/phone/zone.js', 'js/phone/draw.js', 'js/phone/quiz.js', 'js/phone/main.js'].forEach(f => document.write(`<script src="${f}?v=${VERSION}"><\/script>`));
+['net.js', 'js/phone/core.js', 'js/phone/screen.js', 'js/phone/admin.js', 'js/phone/view.js', 'js/phone/beat.js', 'js/phone/zone.js', 'js/phone/draw.js', 'js/phone/quiz.js', 'js/phone/flick.js', 'js/phone/main.js'].forEach(f => document.write(`<script src="${f}?v=${VERSION}"><\/script>`));
 </script>
 </body>
 </html>
