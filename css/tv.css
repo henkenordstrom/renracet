@@ -131,3 +131,4 @@ body.tv.reg .qr img{width:min(32vh,340px);height:min(32vh,340px)}body.tv.reg .qr
 .res.final .big{font-size:clamp(40px,8vh,96px)}
 .final .p1 .st{height:78px}.final .p2 .st{height:60px}.final .p3 .st{height:46px}
 .ov.gala .res .ey{color:var(--gold)}
+.btn.sel{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;-webkit-appearance:none;appearance:none}

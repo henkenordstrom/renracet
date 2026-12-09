@@ -51,15 +51,23 @@ $('snd').checked = S.sound !== false; $('snd').onchange = () => { S.sound = $('s
 ['tmin', 'tmax'].forEach(k => { $(k).oninput = () => { const v = parseInt($(k).value, 10); if (v >= 5) { S[k] = Math.min(500, v); save(); render(); } }; $(k).onchange = () => { $('tmin').value = TMIN(); $('tmax').value = TMAX(); }; });
 function setMode(m) { if (S.mode === m || (!S.mode && m === 'tour')) return; S.mode = m; if (net) { S.keys = null; S.res = {}; } else drawHeats(); save(); hideRes(); render(); }
 // steering can differ between the qualifier (q), the heats or a single race (h) and the finals (f)
-const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt', color: 'Färgfällan', word: 'Ordpusslet', auto: 'Slump' };
+const CTRLS = { tap: 'Tryck snabbt', beat: 'Tryck i takt', zone: 'Träffa gröna zonen', draw: 'Rita mönster', math: 'Räkna rätt', color: 'Färgfällan', word: 'Ordpusslet', auto: 'Slump', rand: 'Hemlig (lottas vid start)' };
+// what a secret draw can land on
+const RANDS = ['tap', 'beat', 'zone', 'draw', 'math', 'color', 'word'];
 const cgrp = k => one() || !k ? 'h' : k === 'q' ? 'q' : 'abc'.includes(k) ? 'f' : 'h';
 const okC = c => CTRLS[c] ? c : '';
-const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; if (S.autoAll) return 'auto'; return okC(S['ctrl_' + cgrp(k)]) || okC(S.ctrl) || 'tap'; };
+// steering for a group in settings, and for one race: its own choice from the button by the start button, else its group
+const gCtrl = g => okC(S['ctrl_' + g]) || okC(S.ctrl) || 'tap';
+const ctrlRaw = k => okC((S.ctrlK || {})[k]) || gCtrl(cgrp(k));
+// the steering in force; a secret draw shows as 'rand' until its race has started
+const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; if (S.autoAll) return 'auto'; const c = ctrlRaw(k); return c === 'rand' && race && race.k === k && race.pick ? race.pick : c; };
 const ctrlGroups = () => one() ? [['h', 'Loppet']] : [['q', 'Kvalet'], ['h', 'Heaten'], ['f', 'Finalerna']];
 function ctrlRows() {
-  $('ctrl-rows').innerHTML = ctrlGroups().map(([g, l]) => `<div><div class="lbl">${l}</div><div class="seg" role="group" aria-label="Styrning i ${l.toLowerCase()}">${Object.keys(CTRLS).map(c => `<button type="button" data-g="${g}" data-c="${c}" aria-pressed="${CTRL(g === 'q' ? 'q' : g === 'f' ? 'a' : 'h0') === c}">${CTRLS[c]}</button>`).join('')}</div></div>`).join('');
-  $('adelay-w').hidden = $('adelay-n').hidden = !ctrlGroups().some(([g]) => CTRL(g === 'q' ? 'q' : g === 'f' ? 'a' : 'h0') === 'beat');
+  $('ctrl-rows').innerHTML = ctrlGroups().map(([g, l]) => `<div><div class="lbl">${l}</div><div class="seg" role="group" aria-label="Styrning i ${l.toLowerCase()}">${Object.keys(CTRLS).map(c => `<button type="button" data-g="${g}" data-c="${c}" aria-pressed="${S.autoAll ? c === 'auto' : gCtrl(g) === c}">${CTRLS[c]}</button>`).join('')}</div></div>`).join('');
+  $('adelay-w').hidden = $('adelay-n').hidden = !ctrlGroups().some(([g]) => gCtrl(g) === 'beat') && !Object.values(S.ctrlK || {}).includes('beat');
 }
+// the steering button by the start button: changes only the next race
+$('ctrl-now').onchange = () => { const k = current(); if (!k || race) return; S.ctrlK = S.ctrlK || {}; if ($('ctrl-now').value) S.ctrlK[k] = $('ctrl-now').value; else delete S.ctrlK[k]; save(); render(); };
 $('ctrl-rows').onclick = e => { const b = e.target.closest('button[data-g]'); if (b) { S['ctrl_' + b.dataset.g] = b.dataset.c; save(); render(); } };
 // settings tabs
 document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; document.querySelectorAll('.tabs [data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== b.dataset.tab; }); };

@@ -68,7 +68,7 @@ function raceView(lab) {
     if (running || (state.status === 'countdown' && state.beatAt)) startBeat();
     return;
   }
-  set(`${racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>Du är med! Vänta på start.</span></div>`}
+  set(`${racing ? '<div class="info" id="info"></div>' : `<div class="msg"><b>${lab}</b><span>${state.ctrl === 'rand' ? 'Du är med! 🎲 Styrningen är hemlig och avslöjas när loppet startar. Håll koll på mobilen!' : 'Du är med! Vänta på start.'}</span></div>`}
     <button class="tap" id="tap" type="button" ${running ? '' : 'disabled'}>${running ? 'SPRING!' : state.status === 'countdown' ? 'Snart…' : 'Vänta på start'}</button>`, true);
 }
 function set(html, isTap) {

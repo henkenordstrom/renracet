@@ -131,6 +131,7 @@ function paint(t) {
   ctx.restore();
   if (!reduce && !lowfx()) { ctx.fillStyle = 'rgba(255,255,255,.85)'; flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r, 0, 7); ctx.fill(); }); }
   if (race && race.photo) photoFinish();
+  if (race && race.reveal) reveal();
 }
 // a gold star over the leader and how many steps ahead of the second they are
 function leadMark(dx, dy, s, lh) {
@@ -149,9 +150,17 @@ function leadMark(dx, dy, s, lh) {
 function photoFinish() {
   const el = performance.now() - race.photo; if (el > 1800) return;
   if (el < 260 && !lowfx()) { ctx.fillStyle = `rgba(255,255,255,${(1 - el / 260) * .8})`; ctx.fillRect(0, 0, W, H); }
-  const a = el > 1300 ? 1 - (el - 1300) / 500 : 1, f = Math.round(Math.min(44, H * .07) * TS());
+  banner(`📸 MÅLFOTO: ${nm(race.order[0])}`, el > 1300 ? 1 - (el - 1300) / 500 : 1);
+}
+// the secret steering is revealed at the start and shown for a few seconds
+function reveal() {
+  const el = performance.now() - race.reveal; if (el > 6000 || race.photo) return;
+  banner(`🎲 Styrning: ${CTRLS[race.pick]}!`, el > 5500 ? 1 - (el - 5500) / 500 : Math.min(1, el / 250));
+}
+function banner(tx, a) {
+  const f = Math.round(Math.min(44, H * .07) * TS());
   ctx.save(); ctx.globalAlpha = a; ctx.font = `800 ${f}px Nunito,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tx = `📸 MÅLFOTO: ${nm(race.order[0])}`, w = ctx.measureText(tx).width + f * 1.4;
+  const w = ctx.measureText(tx).width + f * 1.4;
   ctx.fillStyle = 'rgba(11,22,48,.85)'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, 14, w, f * 1.7, f * .85); ctx.fill();
   ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(tx, W / 2, 14 + f * .87); ctx.restore();
 }
@@ -174,7 +183,7 @@ function drawReg(top) {
 let warm = null;
 function toggleWarm() {
   if (race || !net) return;
-  if (!warm && CTRL(current() || (one() ? 'h0' : 'q')) === 'auto') return;
+  if (!warm && /auto|rand/.test(CTRL(current() || (one() ? 'h0' : 'q')))) return;
   warm = warm ? null : { ctrl: CTRL(current() || (one() ? 'h0' : 'q')), id: Date.now() % 1e6 };
   render();
 }
@@ -193,12 +202,15 @@ function run() {
   const ids = field(k); if (ids.length < 1) return;
   cancelAnimationFrame(idle);
   // Slump: every reindeer runs by itself, the phones only watch
-  const auto = CTRL(k) === 'auto', steer = id => !auto && !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
-  race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob || auto ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
+  // Slumpa: the steering is drawn now, the phones learn it with the countdown
+  const pick = ctrlRaw(k) === 'rand' ? RANDS[Math.floor(Math.random() * RANDS.length)] : '';
+  const auto = (pick || CTRL(k)) === 'auto', steer = id => !auto && !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
+  race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob || auto || pick ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
+  if (pick) { race.pick = pick; race.reveal = performance.now(); }
   race.runners = ids.map(id => ({ id, mob: steer(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 }));
   if (net) { taps = {}; net.del(`rooms/${S.room}/taps`).catch(() => {}); }
   if (anyMob && CTRL(k) === 'beat' && net) { race.beatAt = Math.round(net.now() + 3000); beatN = -7; }
-  $('go').disabled = true; $('undo').disabled = true; $('stop').hidden = false; $('redo').hidden = true; $('final-btn').hidden = true; hideRes(); mobUi(); size(); pushState();
+  $('go').disabled = true; $('undo').disabled = true; $('ctrl-now').hidden = true; $('stop').hidden = false; $('redo').hidden = true; $('final-btn').hidden = true; hideRes(); mobUi(); size(); pushState();
   requestAnimationFrame(step);
 }
 // frames per second during races, shown under Ljud och bild

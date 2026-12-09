@@ -17,7 +17,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function drawHeats() {
   const all = shuffle(S.names.map((_, i) => i)), cap = single() ? 30 : 60;
-  S.pool = all.slice(0, cap); S.out = all.slice(cap); S.times = {}; S.res = {}; S.heats = null; S.gone = {};
+  S.pool = all.slice(0, cap); S.out = all.slice(cap); S.times = {}; S.res = {}; S.heats = null; S.gone = {}; S.ctrlK = {};
 }
 
 // the running order: a qualifier with everyone, seeded heats, then the C, B and A finals

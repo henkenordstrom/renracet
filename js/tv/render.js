@@ -30,7 +30,7 @@ function render() {
   if (k && !reg && !sg && S.pool) $('now-s').textContent += ` Styrning: ${CTRLS[CTRL(k)].toLowerCase()}.`;
   const fin = finished();
   document.body.classList.toggle('reg', reg); document.documentElement.style.setProperty('--ts', TS());
-  $('warm').hidden = !net || !!race || fin || (!warm && CTRL() === 'auto'); $('warm').textContent = warm ? 'Avsluta uppvärmning' : 'Uppvärmning';
+  $('warm').hidden = !net || !!race || fin || (!warm && /auto|rand/.test(CTRL())); $('warm').textContent = warm ? 'Avsluta uppvärmning' : 'Uppvärmning';
   if (warm) { $('now-t').textContent = 'Uppvärmning'; $('now-s').textContent = `Alla övar ${CTRLS[warm.ctrl].toLowerCase()} på mobilen, 12 steg. Det räknas inte. Uppvärmningen slutar när du startar loppet.`; }
   $('stop').hidden = !race; $('redo').hidden = !!race || !stages().some(s => S.res[s]); $('final-btn').hidden = !fin || !!race; $('sec-pod').hidden = !fin;
   $('draw2').hidden = !reg; $('go').hidden = reg; $('open-reg').hidden = !net || reg; $('open-reg').disabled = !!race; $('draw').hidden = !!net; if (armed !== $('open-reg')) $('open-reg').textContent = 'Öppna anmälan'; $('draw2').textContent = sg ? 'Ställ upp renarna' : 'Stäng anmälan'; if (armed !== $('draw')) $('draw').textContent = net ? 'Stäng anmälan' : sg ? 'Ställ upp renarna' : 'Börja med kvalet';
@@ -45,6 +45,14 @@ function render() {
   $('ppl-manual').hidden = !!net; $('ppl-mob').hidden = !net; $('sec-ppl').hidden = !net;
   $('mode-tour').setAttribute('aria-pressed', !sg); $('mode-single').setAttribute('aria-pressed', sg);
   ctrlRows();
+  // steering for the next race, by the start button
+  const showC = !!k && !race && !reg && !S.autoAll; $('ctrl-now').hidden = !showC;
+  if (showC) {
+    const own = (S.ctrlK || {})[k] || '', g = gCtrl(cgrp(k));
+    const html = `<option value="">Styrning: ${CTRLS[g]}</option>` + Object.keys(CTRLS).filter(c => c !== g).map(c => `<option value="${c}">Styrning: ${CTRLS[c]}</option>`).join('');
+    if ($('ctrl-now').dataset.h !== html) { $('ctrl-now').innerHTML = html; $('ctrl-now').dataset.h = html; }
+    $('ctrl-now').value = own === g ? '' : own;
+  }
   // emergency list, only in Nödläge with mobile control
   $('ppl-emg').hidden = !(net && S.autoAll);
   if (net && S.autoAll) {

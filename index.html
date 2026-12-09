@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 26;
+const VERSION = 27;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -28,7 +28,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
   <div class="now">
     <div><b id="now-t">Heat 1</b><br><span id="now-s"></span><br><small id="diag" style="color:var(--muted);font-size:12.5px"></small></div>
     <div class="qr" id="qr" hidden><img id="qr-img" alt="QR-kod: skanna för att styra din ren med mobilen"><span>Skanna och styr<br>din ren med mobilen<br><b id="qr-code"></b></span></div>
-    <div class="ctl"><button class="btn warn" id="stop" type="button" hidden>Stoppa loppet</button><button class="btn" id="redo" type="button" hidden>Kör om senaste</button><button class="btn" id="final-btn" type="button" hidden>Slutresultat</button><button class="btn" id="warm" type="button" hidden>Uppvärmning</button><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><button class="btn go" id="go" type="button">Starta loppet</button></div>
+    <div class="ctl"><button class="btn warn" id="stop" type="button" hidden>Stoppa loppet</button><button class="btn" id="redo" type="button" hidden>Kör om senaste</button><button class="btn" id="final-btn" type="button" hidden>Slutresultat</button><button class="btn" id="warm" type="button" hidden>Uppvärmning</button><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><select class="btn sel" id="ctrl-now" aria-label="Styrning i nästa lopp" hidden></select><button class="btn go" id="go" type="button">Starta loppet</button></div>
   </div>
 
   <div class="cols">
@@ -79,7 +79,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
       <p class="note" id="taps-note"></p>
     </section>
     <section data-panel="ctrl" aria-label="Styrning" hidden>
-      <p class="note" style="margin-top:0">Välj hur renarna styrs i varje del av racet.</p>
+      <p class="note" style="margin-top:0">Välj hur renarna styrs i varje del av racet. Ett enskilt heat eller en final kan få en egen styrning med knappen Styrning bredvid startknappen. Med Hemlig lottas styrningen först när loppet startar, bland alla sätt där man styr med mobilen. Slump är aldrig med i lottningen.</p>
       <div id="ctrl-rows" class="crows"></div>
       <ul class="note" style="padding-left:18px">
         <li><b>Tryck snabbt:</b> varje tryck är ett steg framåt.</li>
