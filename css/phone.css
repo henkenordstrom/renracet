@@ -72,3 +72,4 @@ input{font:inherit;font-size:17px;width:100%;padding:12px 14px;border-radius:14p
 .adm button[data-c=next]{background:#2f5fb3}.adm button[data-c=prog],.adm button[data-c=final]{background:#7d3fb0}
 .adm button[data-c=close],.adm button[data-c=open]{background:#e9b43c;color:#2a1a05}.adm button[data-c=warm]{background:#b34a12}
 .adm button[data-c=redo]{background:#4a5675}
+.adm button[data-c=lotta]{background:#c62f3a}

@@ -56,6 +56,7 @@ function render() {
   ctrlRows();
   // steering for the next race, by the start button
   const showC = !!k && !race && !reg && !S.autoAll; $('ctrl-now').hidden = !showC;
+  $('lotta').hidden = !showC || ctrlRaw(k) !== 'rand' || !!drawnFor(k);
   if (showC) {
     const own = (S.ctrlK || {})[k] || '', g = gCtrl(cgrp(k));
     const html = `<option value="">Styrning: ${CTRLS[g]}</option>` + Object.keys(CTRLS).filter(c => c !== g).map(c => `<option value="${c}">Styrning: ${CTRLS[c]}</option>`).join('');

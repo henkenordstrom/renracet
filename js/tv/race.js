@@ -180,16 +180,38 @@ function stopRace() {
 function redo() { if (race) return; const done = stages().filter(s => S.res[s]); if (!done.length) return; delete S.res[done[done.length - 1]]; save(); hideRes(); render(); }
 function idleLoop(ts) { if (race) return; flakes.forEach(f => { f.y += f.v / 6; f.x += Math.sin(ts / 2000 + f.r) * .0004; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }); paint(ts / 1000); idle = requestAnimationFrame(idleLoop); }
 
+// Lotta: a slot machine on the tv rolls through the steerings Hemlig may land on and stops on one, which is kept for the race
+let lottaT = 0;
+function lotta() {
+  const k = current(); if (!k || race || ctrlRaw(k) !== 'rand' || drawnFor(k) || lottaT) return;
+  const rp = randPool(), pick = rp[Math.floor(Math.random() * rp.length)], names = rp.map(c => CTRLS[c]);
+  hideRes(); warm = null;
+  $('res').innerHTML = `<p class="ey">🎲 Lottning – ${esc(stageName(k))}</p><p class="big slot" id="slot"></p><p id="slot-s" class="slot-s">&nbsp;</p>`;
+  $('res').classList.add('lotto'); $('ov').hidden = false;
+  // fast at first, then slower and slower, and it ends on the pick
+  const steps = 22 + Math.floor(Math.random() * 6); let i = Math.floor(Math.random() * names.length), n = 0;
+  const tick = () => {
+    n++; i = (i + 1) % names.length; const last = n >= steps;
+    $('slot').textContent = last ? CTRLS[pick] : names[i];
+    if (!last) { lottaT = setTimeout(tick, 60 + Math.pow(n / steps, 3) * 420); return; }
+    lottaT = 0; S.drawn = S.drawn || {}; S.drawn[k] = pick; save();
+    $('slot').classList.add('done'); $('slot-s').textContent = `Styrningen i ${stageName(k).toLowerCase()} är ${CTRLS[pick].toLowerCase()}. Kör uppvärmning eller starta loppet.`;
+    if (S.sound !== false) { try { finBell(1); } catch (e) {} }
+    render(); pushState();
+    setTimeout(() => { if ($('res').classList.contains('lotto')) hideRes(); }, 3500);
+  };
+  tick();
+}
 function run() {
   const k = current(); if (!k || race) return; audio(); warm = null;
   const ids = field(k); if (ids.length < 1) return;
   cancelAnimationFrame(idle);
   // Slump: every reindeer runs by itself, the phones only watch
   // Slumpa: the steering is drawn now, the phones learn it with the countdown
-  const rp = randPool(), pick = ctrlRaw(k) === 'rand' ? rp[Math.floor(Math.random() * rp.length)] : '';
+  const rp = randPool(), pre = ctrlRaw(k) === 'rand' ? drawnFor(k) : '', pick = ctrlRaw(k) === 'rand' ? pre || rp[Math.floor(Math.random() * rp.length)] : '';
   const auto = (pick || CTRL(k)) === 'auto', steer = id => !auto && !!(net && S.keys && S.keys[id]), anyMob = ids.some(steer);
   race = { k, need: TMIN() + Math.floor(Math.random() * (TMAX() - TMIN() + 1)), order: [], t0: 0, last: 0, status: anyMob || auto || pick ? 'countdown' : 'running', run: Date.now(), cd0: 0, runners: [] };
-  if (pick) { race.pick = pick; race.reveal = performance.now(); }
+  if (pick) { race.pick = pick; if (!pre) race.reveal = performance.now(); }
   race.runners = ids.map(id => ({ id, mob: steer(id), pos: 0, ph: Math.random() * 6, base: (.93 + Math.random() * .14) / dur(), f: (.6 + Math.random() * .9) * 11 / dur(), o: Math.random() * 6, kick: .62 + Math.random() * .25, kv: Math.random() * .35 / dur(), place: 0 }));
   if (net) { taps = {}; net.del(`rooms/${S.room}/taps`).catch(() => {}); }
   if (anyMob && CTRL(k) === 'beat' && net) { race.beatAt = Math.round(net.now() + 3000); beatN = -7; }

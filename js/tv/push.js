@@ -46,6 +46,7 @@ function pushState() {
   st.keys = S.keys || []; st.ctrl = CTRL(st.stage); if (warm && !race) st.warm = { ctrl: warm.ctrl, id: warm.id }; st.canRedo = !race && stages().some(s => S.res[s]); st.canProg = !race && !one() && !!S.res.q && !regPhase(); st.progOpen = progOpen;
   // for the admin phone: steering of the next race (its own choice v, else the group's g) and whether the final results are up
   { const nk = !race && !regPhase() && !S.autoAll ? current() : null; if (nk) st.cnext = { v: (S.ctrlK || {})[nk] || '', g: gCtrl(cgrp(nk)), l: stageName(nk) }; }
+  { const nk = !race && !regPhase() && !S.autoAll ? current() : null; st.canLotta = !!nk && ctrlRaw(nk) === 'rand' && !drawnFor(nk); }
   st.finOpen = !$('ov').hidden && $('res').classList.contains('final'); st.v = VERSION;
   const j = JSON.stringify(st); if (j === lastState) return; lastState = j;
   const at = new Date().toLocaleTimeString('sv-SE');

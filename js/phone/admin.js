@@ -19,13 +19,14 @@ function admView() {
   if (st === 'reg') btns.push(['close', 'Stäng anmälan och lotta']);
   if (st === 'lobby') btns.push(['start', 'Starta ' + lc(raw.label || 'loppet')]);
   if (st === 'done') { if (raw.nextLabel) btns.push(['start', 'Starta ' + lc(raw.nextLabel)]); btns.push(['next', 'Stäng resultatet', 1]); }
+  if (!busy && raw && raw.canLotta) btns.push(['lotta', '🎲 Lotta styrningen']);
   if (busy) btns.push(['stop', admArm === 'stop' ? 'Tryck igen för att stoppa' : 'Stoppa loppet', 1]);
   if (!busy && raw && (st === 'finished' || (st === 'done' && !raw.nextLabel))) btns.push(['final', raw.finOpen ? 'Stäng slutresultatet på TV:n' : 'Visa slutresultatet på TV:n']);
   if (!busy && raw && raw.canProg) btns.push(['prog', raw.progOpen ? 'Stäng programmet på TV:n' : 'Visa programmet på TV:n', 1]);
   if (!busy && st !== 'finished') btns.push(['warm', raw && raw.warm ? 'Avsluta uppvärmningen' : 'Starta uppvärmning', 1]);
   if ((st === 'lobby' || st === 'done' || st === 'finished') && raw.canRedo) btns.push(['redo', admArm === 'redo' ? 'Tryck igen för att köra om' : 'Kör om senaste loppet', 1]);
   if (st === 'lobby' || st === 'done' || st === 'finished') btns.push(['open', admArm === 'open' ? 'Tryck igen: resultaten nollas' : 'Öppna anmälan igen', 1]);
-  const key = st + '|' + !!(state && state.warm) + '|' + (state && state.label) + '|' + (state && state.nextLabel) + '|' + (state && raw.canRedo) + '|' + (raw && raw.canProg) + '|' + (raw && raw.progOpen) + '|' + (raw && raw.finOpen) + '|' + JSON.stringify(raw && !busy && raw.cnext || null) + '|' + admArm + '|' + admMsg + '|' + admOpen;
+  const key = st + '|' + !!(state && state.warm) + '|' + (state && state.label) + '|' + (state && state.nextLabel) + '|' + (state && raw.canRedo) + '|' + (raw && raw.canProg) + '|' + (raw && raw.progOpen) + '|' + (raw && raw.finOpen) + '|' + (raw && raw.canLotta) + '|' + JSON.stringify(raw && !busy && raw.cnext || null) + '|' + admArm + '|' + admMsg + '|' + admOpen;
   if (key === admLast) return; admLast = key;
   // during a race the panel folds into a small button, so it takes no room and Stop is not hit by mistake
   if (!busy) admOpen = false;

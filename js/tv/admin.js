@@ -23,6 +23,7 @@ async function onCmd(c) {
   else if (c.c === 'redo' && !race) redo();
   else if (/^ctrl:\w*$/.test(c.c) && !race && current()) { const v = c.c.slice(5), k = current(); S.ctrlK = S.ctrlK || {}; if (v && okC(v)) S.ctrlK[k] = v; else delete S.ctrlK[k]; save(); render(); pushState(); }
   else if (c.c === 'final' && !race && finished()) { if (!$('ov').hidden && $('res').classList.contains('final')) hideRes(); else { hideRes(); showFinal(false); } }
+  else if (c.c === 'lotta' && !race) lotta();
   else if (c.c === 'prog' && !race) { if (progOpen) hideRes(); else showProg(); }
   else if (c.c === 'start' && !race) { if (!$('ov').hidden) hideRes(); if (current()) run(); }
   else return;

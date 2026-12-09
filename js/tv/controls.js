@@ -74,14 +74,17 @@ const okC = c => CTRLS[c] ? c : '';
 const gCtrl = g => okC(S['ctrl_' + g]) || okC(S.ctrl) || 'tap';
 const ctrlRaw = k => okC((S.ctrlK || {})[k]) || gCtrl(cgrp(k));
 // the steering in force; a secret draw shows as 'rand' until its race has started
-const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; if (S.autoAll) return 'auto'; const c = ctrlRaw(k); return c === 'rand' && race && race.k === k && race.pick ? race.pick : c; };
+// a Hemlig race that was drawn in advance with Lotta (S.drawn[k]) shows its steering at once, so it can be warmed up for
+const drawnFor = k => { const d = (S.drawn || {})[k]; return d && RANDS.includes(d) ? d : ''; };
+const CTRL = k => { k = k === undefined ? (race ? race.k : current()) : k; if (S.autoAll) return 'auto'; const c = ctrlRaw(k); return c !== 'rand' ? c : race && race.k === k && race.pick ? race.pick : drawnFor(k) || c; };
 const ctrlGroups = () => one() ? [['h', 'Loppet']] : [['q', 'Kvalet'], ['h', 'Heaten'], ['f', 'Finalerna']];
 function ctrlRows() {
   $('ctrl-rows').innerHTML = ctrlGroups().map(([g, l]) => `<div><div class="lbl">${l}</div><div class="seg" role="group" aria-label="Styrning i ${l.toLowerCase()}">${Object.keys(CTRLS).map(c => `<button type="button" data-g="${g}" data-c="${c}" aria-pressed="${S.autoAll ? c === 'auto' : gCtrl(g) === c}">${CTRLS[c]}</button>`).join('')}</div></div>`).join('');
   $('adelay-w').hidden = $('adelay-n').hidden = !ctrlGroups().some(([g]) => gCtrl(g) === 'beat') && !Object.values(S.ctrlK || {}).includes('beat');
 }
 // the steering button by the start button: changes only the next race
-$('ctrl-now').onchange = () => { const k = current(); if (!k || race) return; S.ctrlK = S.ctrlK || {}; if ($('ctrl-now').value) S.ctrlK[k] = $('ctrl-now').value; else delete S.ctrlK[k]; save(); render(); };
+$('ctrl-now').onchange = () => { const k = current(); if (!k || race) return; S.ctrlK = S.ctrlK || {}; if ($('ctrl-now').value) S.ctrlK[k] = $('ctrl-now').value; else delete S.ctrlK[k]; if (S.drawn) delete S.drawn[k]; save(); render(); };
+$('lotta').onclick = lotta;
 $('ctrl-rows').onclick = e => { const b = e.target.closest('button[data-g]'); if (b) { S['ctrl_' + b.dataset.g] = b.dataset.c; save(); render(); } };
 // settings tabs
 document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; document.querySelectorAll('.tabs [data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== b.dataset.tab; }); };

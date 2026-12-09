@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 39;
+const VERSION = 40;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -28,7 +28,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
   <div class="now">
     <div><b id="now-t">Heat 1</b><br><span id="now-s"></span><div class="hctip" id="hc-tip" hidden><span id="hc-tip-t"></span><button class="btn sm go" id="hc-use" type="button"></button><button class="btn sm" id="hc-keep" type="button"></button></div></div>
     <div class="qr" id="qr" hidden><img id="qr-img" alt="QR-kod: skanna för att styra din ren med mobilen"><span>Skanna och styr<br>din ren med mobilen<br><b id="qr-code"></b></span></div>
-    <div class="ctl"><button class="btn warn" id="stop" type="button" hidden>Stoppa loppet</button><button class="btn" id="redo" type="button" hidden>Kör om senaste</button><button class="btn" id="final-btn" type="button" hidden>Slutresultat</button><button class="btn" id="prog-btn" type="button" hidden>Visa programmet</button><button class="btn" id="warm" type="button" hidden>Uppvärmning</button><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><select class="btn sel" id="ctrl-now" aria-label="Styrning i nästa lopp" hidden></select><button class="btn go" id="go" type="button">Starta loppet</button></div>
+    <div class="ctl"><button class="btn warn" id="stop" type="button" hidden>Stoppa loppet</button><button class="btn" id="redo" type="button" hidden>Kör om senaste</button><button class="btn" id="final-btn" type="button" hidden>Slutresultat</button><button class="btn" id="prog-btn" type="button" hidden>Visa programmet</button><button class="btn" id="warm" type="button" hidden>Uppvärmning</button><button class="btn" id="open-reg" type="button" hidden>Öppna anmälan</button><button class="btn go" id="draw2" type="button" hidden>Lotta heat</button><button class="btn" id="lotta" type="button" hidden>🎲 Lotta</button><select class="btn sel" id="ctrl-now" aria-label="Styrning i nästa lopp" hidden></select><button class="btn go" id="go" type="button">Starta loppet</button></div>
   </div>
 
   <div class="cols">
