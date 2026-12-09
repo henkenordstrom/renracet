@@ -320,7 +320,8 @@ window.renTest = Object.assign(window.renTest || {}, { mathAnswer: () => mQ && m
 // the lane is 1 wide and FH long; y grows downwards, the ball starts at the bottom
 const FH = 1.6, FBALL = [.5, 1.42], FR = .045, FDEC = 2.4, FMAX = 4.2, FBALLS = 3;
 const FTGT = [.5, .36], FRINGS = [[.075, 6, 'Mitt i!'], [.16, 4, 'Snyggt!'], [.26, 2, 'Bra!']];
-const FHOLES = [[.11, .1, .06], [.89, .1, .06]]; // corner pockets: x, y, radius. 8 steps, hard to reach
+// corner pockets: x, y, radius. 8 steps: the ball must arrive almost stopped (FHOLEV), so both aim and strength must be right
+const FHOLES = [[.13, .12, .04], [.87, .12, .04]], FHOLEV = 1;
 let fKey = '', fBall = null, fBallNo = 0, fRound = 1, fRoundPts = 0, fPath = [], fAF = 0, fLast = 0, fMsg = '';
 function fGeo() {
   const c = $('fcv'); if (!c) return null; const r = c.getBoundingClientRect();
@@ -362,8 +363,8 @@ function fStep(ts) {
     const h = dt / 4, sp = Math.hypot(b.vx, b.vy); if (sp < .02) { b.vx = b.vy = 0; break; }
     const ns = Math.max(0, sp - FDEC * h); b.vx *= ns / sp; b.vy *= ns / sp; b.x += b.vx * h; b.y += b.vy * h;
     if (b.x < FR) { b.x = FR; b.vx = Math.abs(b.vx) * .6; } if (b.x > 1 - FR) { b.x = 1 - FR; b.vx = -Math.abs(b.vx) * .6; }
-    if (b.y < FR) { b.y = FR; b.vy = Math.abs(b.vy) * .45; }
-    const hole = FHOLES.find(([hx, hy, hr]) => Math.hypot(b.x - hx, b.y - hy) < hr && Math.hypot(b.vx, b.vy) < 2.2);
+    if (b.y < FR) { b.y = FR; b.vy = Math.abs(b.vy) * .3; }
+    const hole = FHOLES.find(([hx, hy, hr]) => Math.hypot(b.x - hx, b.y - hy) < hr && Math.hypot(b.vx, b.vy) < FHOLEV);
     if (hole) { b.in = 1; b.x = hole[0]; b.y = hole[1]; fScore(8, 'I hålet! 8 steg'); return; }
   }
   fPaint();
@@ -405,7 +406,8 @@ function flickSetup(running) {
   addEventListener('resize', fPaint);
 }
 // for the automated tests: throw with a given speed, and the speed that lands in the middle
-window.renTest = Object.assign(window.renTest || {}, { flick: (vx, vy) => fThrow(vx, vy), flickBusy: () => !!fBall, flickCenter: () => -Math.sqrt(2 * FDEC * (FBALL[1] - FTGT[1])) });
+window.renTest = Object.assign(window.renTest || {}, { flick: (vx, vy) => fThrow(vx, vy), flickBusy: () => !!fBall, flickCenter: () => -Math.sqrt(2 * FDEC * (FBALL[1] - FTGT[1])),
+  flickHole: () => { const [hx, hy] = FHOLES[0], dx = hx - FBALL[0], dy = hy - FBALL[1], d = Math.hypot(dx, dy), v = Math.sqrt(2 * FDEC * d + .36); return [dx / d * v, dy / d * v]; } });
 
 const main = $('main');
 function view() {

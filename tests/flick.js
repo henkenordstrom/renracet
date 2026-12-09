@@ -28,7 +28,7 @@ const pw = require('./pw');
   const after = await p.evaluate(() => count); console.log('mitt i:', await p.textContent('#fb'), after - before, 'steg');
   if (after - before !== 6) fail('mitt i ska ge 6 steg');
   // the left corner pocket: aim straight at it with a speed that arrives slowly
-  const c0 = await p.evaluate(() => count); await p.evaluate(() => { const dx = .11 - .5, dy = .1 - 1.42, d = Math.hypot(dx, dy), v = Math.sqrt(2 * 2.4 * d + 1.5 * 1.5); renTest.flick(dx / d * v, dy / d * v); }); await idle();
+  const c0 = await p.evaluate(() => count); await p.evaluate(() => renTest.flick(...renTest.flickHole())); await idle();
   console.log('hörnhålet:', await p.textContent('#fb'), (await p.evaluate(() => count)) - c0, 'steg');
   if ((await p.evaluate(() => count)) - c0 !== 8) fail('hålet ska ge 8 steg');
   for (let i = 0; i < 10; i++) { if (await p.evaluate(() => !state || state.status !== 'running' || count >= state.need)) break; await p.evaluate(() => renTest.flick(0, renTest.flickCenter())); await idle(); }

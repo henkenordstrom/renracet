@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
 <script>
 // Versionen bestäms här. Höj den (tools/bump.sh) när något ändras, så att TV:n och mobilerna inte kör gamla filer från cachen.
-const VERSION = 32;
+const VERSION = 33;
 document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
 </script>
 </head>
@@ -89,7 +89,7 @@ document.write(`<link rel="stylesheet" href="css/tv.css?v=${VERSION}">`);
         <li><b>Räkna rätt:</b> en uppgift i taget med fyra svarsknappar. Rätt svar ger 4 steg, fel svar en sekunds paus.</li>
         <li><b>Färgfällan:</b> ett färgord skrivet i en annan färg, till exempel RÖD i grönt. Tryck på färgen texten har. Rätt ger 4 steg.</li>
         <li><b>Ordpusslet:</b> ett julord med omkastade bokstäver, till exempel TMOTE. Välj rätt ord bland fyra. Rätt ger 4 steg.</li>
-        <li><b>Flick:</b> som skeeball. Svep bollen uppför banan. Mitt i prick ger 6 steg, ringarna runt om 4 och 2, hålen i hörnen 8. Tre bollar per runda, ingen slump.</li>
+        <li><b>Flick:</b> som skeeball. Svep bollen uppför banan. Mitt i prick ger 6 steg, ringarna runt om 4 och 2, hålen i hörnen 8 (svåra: bollen måste nästan stanna i hålet). Tre bollar per runda, ingen slump.</li>
         <li><b>Slump:</b> renarna springer av sig själva i slumpvis takt, som på travbanan. Mobilerna behövs inte, de visar bara placeringen.</li>
       </ul>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="autoall"> Nödläge: renarna springer själva i alla lopp (om mobilerna eller nätet krånglar)</label>
