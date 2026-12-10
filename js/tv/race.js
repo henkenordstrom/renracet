@@ -5,15 +5,12 @@ let W = 0, H = 0, race = null, flakes = [];
 const lowfx = () => !!S.lowfx, TS = () => S.tscale || 1;
 function lanesNow() { if (race) return race.runners.length; const k = current(), lastK = stages().filter(x => S.res[x]).pop(); return Math.max(2, (k ? field(k) : lastK ? S.res[lastK] : []).length || 4); }
 function size() {
-  document.body.classList.toggle('racing', !!race);
   const n = lanesNow(), w = fig.clientWidth;
   const tv = document.body.classList.contains('tv');
   const lh = w < 520 ? 38 : 50, qrOn = net && !(tv && race), h = tv ? Math.max(360, innerHeight - fig.getBoundingClientRect().top - (qrOn ? (document.body.classList.contains('reg') ? Math.min(innerHeight * .32, 340) + 60 : 230) : 120)) : Math.max(400, Math.min(TOP(n) + n * lh + 16, Math.max(400, innerHeight - 170)));
-  // casting from a phone: a small landscape screen, so the track takes what is left under the bar
-  const small = tv && innerHeight <= 560, hh = small ? Math.max(150, innerHeight - fig.getBoundingClientRect().top - $('now').offsetHeight - 18) : h;
-  fig.style.height = hh + 'px';
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  W = w; H = hh; cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr);
+  fig.style.height = h + 'px';
+  const dpr = devicePixelRatio || 1;
+  W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!flakes.length) flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 1.8, v: .02 + Math.random() * .04 }));
   paint(0);
