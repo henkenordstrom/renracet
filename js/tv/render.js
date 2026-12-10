@@ -8,6 +8,8 @@ function card(k) {
   return `<div class="heat${cur ? ' cur' : ''}${k === 'a' ? ' fin' : ''}${k === 'q' ? ' wide' : ''}"><h3>${stageName(k)}<small>${res ? 'Klart' : cur ? 'På tur' : n ? n + ' renar' : ''}</small></h3>${body}</div>`;
 }
 function render() {
+  // casting from a phone: the text under the track hides during a race, so 25 lanes get room
+  if (document.body.classList.contains('racing') !== !!race) { document.body.classList.toggle('racing', !!race); setTimeout(size, 0); }
   const sg = single(), lbl = sg ? 'Ställ upp renarna' : 'Starta kvalet', reg = regPhase(), hs = heatsArr();
   $('h-prog').textContent = sg ? 'Loppet' : 'Programmet';
   $('heats').innerHTML = reg || !S.pool ? `<p class="note" style="margin:0">${reg ? 'Programmet görs när alla har anmält sig via mobilen.' : 'Lägg till deltagare under Inställningar.'}</p>`
@@ -26,7 +28,7 @@ function render() {
     : k === 'b' ? `${n} renar gör upp om segern i B-finalen.`
     : k === 'c' ? `${n} renar gör upp om segern i C-finalen.`
     : `${n} renar. 1:an och 2:an går till A-finalen, 3:an och 4:an till B-finalen, resten till C-finalen.`;
-  if (k && !race && document.body.classList.contains('tv')) $('now-s').textContent += ' Tryck mellanslag för att starta.';
+  if (k && !race && document.body.classList.contains('tv') && !matchMedia('(pointer:coarse)').matches) $('now-s').textContent += ' Tryck mellanslag för att starta.';
   if (k && !reg && !sg && S.pool) $('now-s').textContent += ` Styrning: ${CTRLS[CTRL(k)].toLowerCase()}.`;
   const fin = finished();
   document.body.classList.toggle('reg', reg); document.documentElement.style.setProperty('--ts', TS());

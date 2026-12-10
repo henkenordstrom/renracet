@@ -97,9 +97,29 @@ $('set-btn').onclick = openSet; $('set-close').onclick = closeSet;
 $('set').onclick = e => { if (e.target === $('set')) closeSet(); };
 function setTv(on) {
   document.body.classList.toggle('tv', on); $('tv').setAttribute('aria-pressed', on); $('tv').textContent = on ? 'Lämna storbild' : 'Storbildsläge';
-  try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  if (!on) castUi(false); wakeLock(on);
   render(); scrollTo(0, 0); setTimeout(size, 300);
 }
+// casting from a phone: the screen stays on while the big screen is on, and the buttons hide behind ⚙
+let wl = null, castT = 0;
+async function wakeLock(on) {
+  try { if (on && !wl && navigator.wakeLock && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } else if (!on && wl) { const w = wl; wl = null; w.release(); } } catch (e) { wl = null; }
+}
+function castUi(on) {
+  document.body.classList.toggle('castui', on); $('castb').setAttribute('aria-expanded', on); $('castb').setAttribute('aria-label', on ? 'Göm knapparna' : 'Visa knapparna');
+  clearTimeout(castT); if (on) castT = setTimeout(() => castUi(false), 10000);
+}
+$('castb').onclick = () => castUi(!document.body.classList.contains('castui'));
+// a press on a button in the panel hides it again, so the tv picture is clean; a button that asks to be pressed twice keeps it open
+document.addEventListener('click', e => { if (!document.body.classList.contains('castui')) return; const b = e.target.closest('button'); if (!b || b.id === 'castb') return; if (!b.closest('.now .ctl') && !b.closest('header') && !b.closest('.res>.ctl')) return; if (armed === b) castUi(true); else setTimeout(() => castUi(false), 50); });
+$('ctrl-now').addEventListener('change', () => { if (document.body.classList.contains('castui')) castUi(false); });
+let hiddenRace = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (race) hiddenRace = true; return; }
+  if (document.body.classList.contains('tv')) wakeLock(true);
+  if (hiddenRace) { hiddenRace = false; diag('Storbilden var dold en stund under loppet och pausade på TV:n', true); }
+});
 $('tv').onclick = () => setTv(!document.body.classList.contains('tv'));
 document.addEventListener('fullscreenchange', () => setTimeout(size, 100));
 addEventListener('keydown', e => {

@@ -138,3 +138,19 @@ body.tv.reg .qr img{width:min(32vh,340px);height:min(32vh,340px)}body.tv.reg .qr
 .randset{margin-top:12px;border:2px solid var(--line);border-radius:14px;padding:8px 12px}.randset legend{font-weight:800;padding:0 6px}#rand-set{display:flex;flex-wrap:wrap;gap:6px 16px}#rand-set label{display:flex;gap:6px;align-items:center;font-weight:700}
 .res.lotto .slot{font-family:Nunito,sans-serif;font-weight:900;color:var(--ink);text-shadow:none;min-height:1.2em}
 .res.lotto .slot.done{color:var(--gold);animation:pop .5s cubic-bezier(.2,1.3,.4,1)}.res.lotto .slot-s{font-weight:700}
+
+/* casta från mobilen: storbild på en liten liggande skärm, knapparna bakom ⚙ */
+.castb{display:none}
+@media (max-height:560px){
+  body.tv .band{padding:6px 10px}body.tv header{display:none}body.tv .stage{margin-top:0;border-radius:12px}
+  body.tv .now{margin-top:6px;gap:6px 12px}body.tv .now b{font-size:calc(17px * var(--ts,1))}body.tv .now span{font-size:calc(12px * var(--ts,1))}
+  body.tv .qr{padding:4px 8px 4px 4px;gap:8px}body.tv .qr img,body.tv.reg .qr img{width:min(24vh,110px);height:min(24vh,110px)}body.tv .qr span,body.tv.reg .qr span{font-size:12px}body.tv .qr b,body.tv.reg .qr b{font-size:18px}
+  body.tv .castb{display:block;position:fixed;top:8px;right:8px;z-index:55;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:rgba(19,34,74,.55);color:var(--ink);font-size:20px;line-height:1;opacity:.6;cursor:pointer}
+  body.tv.racing #now-s{display:none}body.tv .fig{min-height:0}body.tv .now .ctl{display:none}
+  body.tv.castui .castb{opacity:1}
+  body.tv.castui header{display:flex;position:fixed;top:6px;right:56px;z-index:55}body.tv.castui header>div:first-child{display:none}
+  body.tv.castui .now .ctl{display:flex;position:fixed;right:8px;bottom:8px;left:8px;z-index:55;justify-content:flex-end;background:rgba(11,22,48,.88);padding:8px;border-radius:14px}
+  body.tv .res>.ctl{display:none}body.tv.castui .res>.ctl{display:flex;position:fixed;right:8px;bottom:8px;left:8px;z-index:56;background:rgba(11,22,48,.88);padding:8px;border-radius:14px}
+  body.tv.castui:has(.ov:not([hidden])) .now .ctl{display:none}
+  body.tv .btn{min-height:40px;padding:6px 14px;font-size:14px}
+}
