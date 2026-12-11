@@ -53,6 +53,13 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--wine); margin
 .btns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .msg { margin-top: 10px; min-height: 1.45em; font-weight: 600; font-size: 15px; }
 .hint { margin-top: 4px; }
+.pull { margin-top: 14px; padding: 16px; border-radius: 16px; background: var(--bg); border: 2px solid var(--peg); display: flex; flex-direction: column; gap: 12px; }
+.pull b.t { font-size: 22px; line-height: 1.15; }
+.pull .meter { height: 30px; border-radius: 15px; }
+.pull .meter i { top: -6px; bottom: -6px; width: 7px; margin-left: -3.5px; }
+.pull .pv { display: flex; justify-content: space-between; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hold { width: 100%; font-size: 22px; padding: 22px; border: 0; background: var(--wine); color: var(--on-wine); box-shadow: 0 6px 0 rgba(0, 0, 0, .3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hold.down { transform: translateY(5px); box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
 </style>
 </head>
 <body>
@@ -79,6 +86,7 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--wine); margin
   let myName = ls(NK) || '', adm = ls(AK);
   { const m = location.hash.match(/[#&]a=([a-z0-9]{8,40})/i); if (m) { adm = m[1]; ls(AK, adm); history.replaceState(null, '', location.pathname + location.search); } }
   let st = null, liveAt = 0, editing = !myName, sending = false, joinErr = '';
+  let charging = false, pullSent = null, pullMsg = '', pullCls = '';
 
   const inWheel = () => !!(st && myName && Array.isArray(st.names) && st.names.some(n => String(n).toLowerCase() === myName.toLowerCase()));
   function join(name, quiet) {
@@ -95,8 +103,36 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--wine); margin
     if (!net || room.length < 32) return;
     renderMe(); renderAdm();
   }
+  // Gubbe mode: the one whose turn it is gets a power meter and a hold button (anyone may take the first pull)
+  const myTurn = () => !!(st && inWheel() && st.game === 'wheel' && st.mode === 'puller' && !st.spin && st.left > 0 && (!st.turn || String(st.turn).toLowerCase() === myName.toLowerCase()));
+  const CYCLE = 1300, meterAt = ms => { const ph = (ms / CYCLE) % 1; return ph < .5 ? ph * 2 : 2 - ph * 2; };
+  const PL = p => p < 20 ? 'Pytteliten' : p < 40 ? 'Svagt drag' : p < 60 ? 'Ordentligt' : p < 80 ? 'Rejält!' : p < 95 ? 'Kraftigt!!' : 'MAX!';
+  const PRES = { ok: 'Ditt drag gick fram ✓', turn: 'Det är inte din tur längre.', mode: 'Storbilden är inte i Gubbe-läget längre.', who: 'Storbilden känner inte igen mobilen. Tryck Byt namn och gå med igen.', busy: 'Hjulet är upptaget. Försök igen strax.', empty: 'Potten är tom.' };
+  function sendPull(p) {
+    const n = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    pullSent = n; pullMsg = 'Skickar…'; pullCls = '';
+    net.put(`rooms/${room}/pull`, { id, p, n, at: Math.round(net.now()) })
+      .catch(e => { pullSent = null; pullMsg = 'Kunde inte skicka: ' + e.message; pullCls = 'bad'; render(); });
+    setTimeout(() => { if (pullSent === n) { pullSent = null; pullMsg = 'Storbilden svarade inte. Försök igen.'; pullCls = 'bad'; render(); } }, 5000);
+  }
+  function wirePull() {
+    const b = $('hold'); if (!b) return;
+    let t0 = 0, raf = 0, v = 0;
+    const show = x => { $('pm').style.left = (x * 100) + '%'; $('pvn').textContent = Math.round(x * 100) + ' %'; $('pvl').textContent = PL(x * 100); };
+    const loop = now => { if (!charging) return; v = meterAt(now - t0); show(v); raf = requestAnimationFrame(loop); };
+    const down = e => { e.preventDefault(); if (charging || pullSent) return; charging = true; b.classList.add('down'); b.textContent = 'Släpp för att dra!'; t0 = performance.now(); try { b.setPointerCapture(e.pointerId); } catch (x) {} raf = requestAnimationFrame(loop); if (navigator.vibrate) navigator.vibrate(15); };
+    const up = cancel => { if (!charging) return; charging = false; cancelAnimationFrame(raf); b.classList.remove('down');
+      if (cancel) { b.textContent = 'Håll in för att dra'; show(0); return; }
+      const p = Math.max(1, Math.round(v * 100)); b.textContent = 'Drar med ' + p + ' %'; b.disabled = true; sendPull(p); if (navigator.vibrate) navigator.vibrate([30, 40, 60]); };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', () => up(false));
+    b.addEventListener('pointercancel', () => up(true));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
   function renderMe() {
+    if (charging) return;
     const el = $('me');
+    if (st && st.pack && pullSent && st.pack.n === pullSent) { pullMsg = PRES[st.pack.r] || PRES.ok; pullCls = st.pack.r === 'ok' ? 'ok' : 'bad'; pullSent = null; const m0 = pullMsg; setTimeout(() => { if (pullMsg === m0) { pullMsg = ''; render(); } }, 12000); }
     if (editing) {
       if (el.querySelector('#jf')) { $('jerr').textContent = joinErr; $('jb').disabled = sending; return; }
       el.innerHTML = `<h2>Var med i hjulet</h2><form id="jf"><input type="text" id="nm" maxlength="16" autocomplete="given-name" placeholder="Ditt namn" aria-label="Ditt namn" value="${esc(myName)}"><button class="pri" id="jb" type="submit">Gå med</button><p class="msg bad" id="jerr" aria-live="polite"></p></form>`;
@@ -113,8 +149,11 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--wine); margin
     else if (mine && !w.back && Date.now() - w.ts < 120000) { status = '🎉 Du vann!'; cls += ' win'; }
     else if (w) status = (w.back ? 'Senast: ' + w.name + ' vann igen och lade tillbaka' : 'Senaste vinnare: ' + w.name) + (st.left > 0 ? ` · ${st.left} kvar i potten` : ' · potten är tom');
     else status = `Du är med! ${st.left > 0 ? st.left + ' kvar i potten.' : ''}`;
-    const html = `<div class="me"><span class="av" aria-hidden="true">${esc(myName.slice(0, 1).toUpperCase())}</span><div><span class="muted">${inWheel() ? 'Du är med i hjulet' : 'Ditt namn'}</span><b>${esc(myName)}</b></div></div><p class="${cls}" aria-live="polite">${esc(status)}</p><button class="link" id="chg" type="button">Byt namn</button>`;
-    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; $('chg').onclick = () => { editing = true; delete el.dataset.h; el.innerHTML = ''; render(); }; }
+    const turn = myTurn() && !pullSent;
+    const pull = turn ? `<div class="pull"><b class="t">${st.turn ? 'Din tur att dra i hjulet!' : 'Vem som helst börjar: först till kvarn!'}</b><p class="muted">Håll in knappen och släpp när mätaren visar den kraft du vill ha. Ju hårdare, desto längre snurrar hjulet.</p><div class="meter" aria-hidden="true"><i id="pm" style="left:0%"></i></div><div class="pv"><span id="pvl">–</span><span id="pvn">0 %</span></div><button class="hold" id="hold" type="button">Håll in för att dra</button></div>` : '';
+    const pm = pullMsg ? `<p class="msg ${pullCls}" aria-live="polite">${esc(pullMsg)}</p>` : '';
+    const html = `<div class="me"><span class="av" aria-hidden="true">${esc(myName.slice(0, 1).toUpperCase())}</span><div><span class="muted">${inWheel() ? 'Du är med i hjulet' : 'Ditt namn'}</span><b>${esc(myName)}</b></div></div><p class="${cls}" aria-live="polite">${esc(status)}</p>${pull}${pm}<button class="link" id="chg" type="button">Byt namn</button>`;
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; wirePull(); $('chg').onclick = () => { editing = true; delete el.dataset.h; el.innerHTML = ''; render(); }; }
   }
 
   // ---------- admin ----------
@@ -141,8 +180,8 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--wine); margin
     if (!adm) { el.hidden = true; return; }
     el.hidden = false;
     if (st && st.ack && sent && st.ack.n === sent.n) { say(RES[st.ack.r] || RES.ok, st.ack.r === 'ok' ? 'ok' : 'bad'); sent = null; }
-    const wheel = !st || st.game === 'wheel', rnd = !!(st && st.rnd), busy = !!(st && st.spin), empty = !!(st && st.left <= 0 && st.names && st.names.length);
-    const key = JSON.stringify([!!st, wheel, rnd, busy, empty, st && st.reg, st && st.game]);
+    const wheel = !st || st.game === 'wheel', puller = !!(st && st.mode === 'puller'), rnd = !!(st && st.rnd && !puller), busy = !!(st && st.spin), empty = !!(st && st.left <= 0 && st.names && st.names.length);
+    const key = JSON.stringify([!!st, wheel, rnd, busy, empty, st && st.reg, st && st.game, puller]);
     if (key === admKey) return; admKey = key;
     const go = !st ? 'Väntar på storbilden…' : busy ? 'Hjulet snurrar…' : empty ? 'Potten är tom' : '';
     let h = '<h2>Admin</h2>';
@@ -157,7 +196,8 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--wine); margin
     } else {
       h += `<p class="muted">Storbilden kör ett annat spel än hjulet.</p><div class="btns"><button class="pri big" id="go" type="button" ${go ? 'disabled' : ''}>${go || 'Starta'}</button></div>`;
     }
-    if (wheel) h += `<div class="row"><label><input type="checkbox" id="rnd" ${rnd ? 'checked' : ''} ${busy ? 'disabled' : ''}> Slumpläge</label></div><p class="muted hint">${rnd ? 'Stäng av slumpläget för att välja kraften själv.' : 'I slumpläge väljer hjulet fart och tid, och du trycker bara på start.'}</p>`;
+    if (wheel && puller) h += `<p class="muted hint">Gubbe-läget: den som står på tur får en kraftmätare på sin egen mobil. Du kan alltid dra åt hen här.</p>`;
+    else if (wheel) h += `<div class="row"><label><input type="checkbox" id="rnd" ${rnd ? 'checked' : ''} ${busy ? 'disabled' : ''}> Slumpläge</label></div><p class="muted hint">${rnd ? 'Stäng av slumpläget för att välja kraften själv.' : 'I slumpläge väljer hjulet fart och tid, och du trycker bara på start.'}</p>`;
     h += `<div class="btns"><button type="button" id="reg">${st && st.reg === false ? 'Öppna anmälan med mobilen' : 'Stäng anmälan med mobilen'}</button><button type="button" id="qr">Visa eller dölj QR-koden stort på storbilden</button></div>`;
     h += `<p class="msg ${admMsgCls}" id="admmsg" aria-live="polite">${esc(admMsg)}</p>`;
     el.innerHTML = h;

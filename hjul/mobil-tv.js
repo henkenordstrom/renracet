@@ -1,7 +1,8 @@
-// Vinsthjulet på storbilden: QR-kod för spelarna, namn från mobilerna och signerade kommandon från adminmobilen.
+// Vinsthjulet på storbilden: QR-kod för spelarna, namn från mobilerna, drag från den som står på tur och signerade kommandon från adminmobilen.
 // Allt ligger under rooms/<rum>/ i samma Firebase som Renracet (se FIREBASE-REGLER.md):
 //   players/<id> = {name, t}   skrivs av spelarnas mobiler
 //   cmd          = {c, n, at, h} skrivs av adminmobilen, HMAC med admin-koden
+//   pull         = {id, p, n, at} skrivs av spelarens mobil i Gubbe-läget när det är hens tur
 //   hjul         = läget som mobilerna visar, skrivs bara av storbilden
 (function () {
   'use strict';
@@ -24,7 +25,7 @@
     return Array.from(String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f<>,;]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 16).join('').trim();
   }
 
-  var net = null, ok = false, streams = [], players = {}, lastPush = '', pushAt = 0, ack = null, TV_LOAD = Date.now(), cmdSeen = {};
+  var net = null, ok = false, streams = [], players = {}, lastPush = '', pushAt = 0, ack = null, pack = null, TV_LOAD = Date.now(), cmdSeen = {};
   function phoneUrl(adm) {
     var u = new URL('mobil.html', location.href); u.search = ''; u.hash = '';
     u.searchParams.set('d', net.host); u.searchParams.set('r', M.room);
@@ -44,6 +45,7 @@
       // the tv listens only to what the phones send, never to its own writes
       streams.push(net.listen('rooms/' + M.room + '/players', function (d) { players = d && typeof d === 'object' ? d : {}; takePlayers(); }, function (on) { ok = on; ui(); }));
       streams.push(net.listen('rooms/' + M.room + '/cmd', onCmd));
+      streams.push(net.listen('rooms/' + M.room + '/pull', onPull));
     }
     ui();
   }
@@ -88,11 +90,27 @@
     push(true);
   }
 
+  // Gubbe mode: the player whose turn it is holds the button on their phone and lets go at the power they want.
+  // Only a phone that joined (its id is in M.seen) and whose name is next may pull; the admin phone can always spin.
+  function onPull(d) {
+    if (!d || typeof d !== 'object' || !net || !d.n || cmdSeen[d.n]) return;
+    cmdSeen[d.n] = 1;
+    if (Math.abs(net.now() - (+d.at || 0)) > 60000 || +d.at < TV_LOAD + (net.now() - Date.now()) - 2000) return;
+    var who = typeof d.id === 'string' && M.seen[d.id], info = VH.info(), r;
+    if (!who) r = 'who';
+    else if (info.game !== 'wheel' || info.mode !== 'puller') r = 'mode';
+    else if (info.turn && info.turn.toLowerCase() !== who.toLowerCase()) r = 'turn';
+    else r = VH.spin(Math.min(100, Math.max(1, Math.round(+d.p) || 0)) / 100);
+    if (r === 'ok') VH.toast(who + ' drar i hjulet med ' + Math.round(+d.p) + ' % kraft');
+    pack = { n: String(d.n).slice(0, 20), r: r };
+    push(true);
+  }
+
   // the state the phones show, sent only when it changes
   function push(force) {
     if (!net || !M.room) return;
     var st = VH.info();
-    st.reg = !!M.reg; st.ack = ack;
+    st.reg = !!M.reg; st.ack = ack; st.pack = pack;
     var j = JSON.stringify(st);
     if (j === lastPush) return;
     if (!force && Date.now() - pushAt < 400) return;
