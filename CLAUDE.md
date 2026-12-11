@@ -80,3 +80,13 @@ All data ligger under `rooms/<S.room>`. `S.room` är 32 tecken A–Z0–9 (`newR
 - Förslag på antal heat: `hcSuggest(n)` och `finalsFor(n, h)` i `state.js`, rutan `#hc-tip` i `render.js`. Rutan visas efter anmälan och före kvalet. "Behåll" sparas i `S.hcKeep`.
 - Lotta: `lotta()` i `race.js` kör spelautomaten och sparar valet i `S.drawn[k]`. `drawnFor(k)` gör att `CTRL(k)` visar det lottade direkt, och `run()` använder det utan att lotta om. Admin-kommandot heter `lotta`, och `st.canLotta` skickas till mobilerna.
 - Hemlig upprepar aldrig styrningen från loppet innan: `randDraw()` hoppar över `S.lastCtrl`, som sätts i `run()`.
+
+## Vinsthjulet (`hjul/`)
+Vinsthjulet (lotteriet) ligger i `hjul/` och använder samma Firebase och `net.js` som renloppet.
+| Fil | Ansvar |
+|---|---|
+| `hjul/index.html` | Hela hjulet i en fil (från Claude-artefakten "Vinsthjulet"). Längst ner finns `window.VH`: `info()`, `join(namn)`, `spin(kraft 0–1 eller null)`, `setRnd()`. Sparas i localStorage (`vinsthjulet.v2`) |
+| `hjul/mobil-tv.js` | Storbildens del: fliken Mobiler i Inställningar, QR-kortet `#sec-join`, stora QR:n, namn från mobilerna (`takePlayers`) och adminkommandon (`onCmd`). Sparas i `vinsthjulet.mobil` (`db, room, adm, reg, seen`). Tar Firebase-adressen från Renracet om den finns |
+| `hjul/mobil.html` | Mobilsidan: namnformulär för spelarna och adminpanelen (`#a=<admin-kod>` i QR:n) |
+
+Data under `rooms/<rum>/`: `players/<id> = {name, t}` från mobilerna, `cmd` från adminmobilen (`spin`, `spin:<0–100>`, `rnd:0/1`, `reg:0/1`, `qr`, HMAC som i renloppet) och `hjul` från storbilden (`names, left, total, spin, rnd, game, win, reg, full, ack`). Kraften ger snurrtid 6–40 s som Gubbe-läget. I slumpläge (`S.rnd`) ignoreras kraften och admin startar bara snurren. Namn för hand under Deltagare fungerar alltid (nödläge). Testet heter `vinsthjul`.
