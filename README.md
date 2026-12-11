@@ -24,7 +24,8 @@ Lotteriets vinsthjul finns på `hjul/` (till exempel `https://henkenordstrom.git
 1. Öppna **Inställningar → Mobiler** och koppla upp mot databasen (adressen hämtas från Renracet om den redan är inlagd i samma webbläsare).
 2. QR-koden visas i rutan **Var med från mobilen**. Den som skannar skriver sitt namn och hamnar direkt i hjulet. **Visa stort** visar koden över hela skärmen. **Stäng anmälan** när alla är med.
 3. **Visa admin-QR** och skanna den med din egen mobil. Där väljer du hur hårt hjulet ska snurra (5–100 %, ungefär 6–40 sekunder) och trycker **Snurra**. Med **Slumpläge** på får hjulet en slumpad fart och tid, och du trycker bara på **Starta snurren**.
-4. Nödläge: namn kan alltid skrivas in för hand under **Deltagare**.
+4. **Gubbe-läget** (Inställningar → Snurrsätt → Gubbe): den som står på tur får en kraftmätare och en håll-in-knapp på sin egen mobil. Före första snurren får alla dra. Admin kan alltid dra åt någon från adminmobilen.
+5. Nödläge: namn kan alltid skrivas in för hand under **Deltagare**.
 
 ## Så sätter du upp Firebase (en gång, ca 5 minuter)
 

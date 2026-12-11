@@ -7158,6 +7158,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
 
   /* ================= bridge to the phones (hjul/mobil-tv.js) ================= */
   // The admin phone sets how hard the wheel spins; in random mode it only starts the spin.
+  // In Gubbe mode the one whose turn it is pulls from their own phone with the same power scale.
   function remoteSpin(p) {
     if (readOnly || anyModalOpen()) return 'busy';
     if (S.game === 'ferry') return 'ferry';
@@ -7167,7 +7168,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
       b.click(); return 'ok';
     }
     if (!canSpin()) return arr.length && potLeft() <= 0 ? 'empty' : 'busy';
-    var pow = S.rnd || typeof p !== 'number' || !isFinite(p) ? null : Math.min(1, Math.max(0.02, p));
+    var pow = (S.rnd && S.mode !== 'puller') || typeof p !== 'number' || !isFinite(p) ? null : Math.min(1, Math.max(0.02, p));
     if (pow === null) { spin(); return 'ok'; }
     ensureAudio();
     setMeter(pow);
@@ -7183,8 +7184,8 @@ body.present .join #join-qr { width: 170px; height: 170px; }
   }
   window.VH = {
     info: function () {
-      var d = lastDraw();
-      return { ex: !!state.example, names: state.people.map(function (p) { return p.name; }), left: potLeft(), total: potTotal(),
+      var d = lastDraw(), ns = state.example ? null : nextSpinner();
+      return { turn: ns ? ns.p.name : null, ex: !!state.example, names: state.people.map(function (p) { return p.name; }), left: potLeft(), total: potTotal(),
         spin: !!(spinning || exploding || pulling || charging), rnd: !!S.rnd, game: S.game, mode: S.mode, full: state.people.length >= MAX,
         win: d ? { name: d.name, ts: d.ts, back: !!d.back } : null };
     },
