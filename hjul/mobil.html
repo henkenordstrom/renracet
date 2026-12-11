@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vinsthjulet – mobilen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap">
+<style>
+/* Mobilsidan för Vinsthjulet: spelaren skriver sitt namn och hamnar i hjulet, adminmobilen styr snurren. Samma färger som hjulet. */
+:root { color-scheme: light dark;
+  --bg: light-dark(#ECEFE6, #121618); --surface: light-dark(#F6F8F1, #1B2124); --ink: light-dark(#1C2320, #E8ECE5); --muted: light-dark(#59635D, #9AA59E);
+  --line: light-dark(#CBD1C5, #2F383B); --wine: light-dark(#7B1E3C, #E0708F); --on-wine: light-dark(#fff, #2A0B16); --peg: #F2C45A; --rim: light-dark(#43121F, #3A2129); --ok: light-dark(#2E7D5B, #7FD6A8); --bad: light-dark(#B3261E, #FF8F85); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.45 "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+main { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; align-items: center; gap: 12px; }
+header svg { width: 46px; height: 46px; flex: none; }
+h1 { margin: 0; font-size: 30px; line-height: 1.05; letter-spacing: -.02em; }
+h2 { margin: 0 0 10px; font-size: 20px; }
+.card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 18px; }
+.card.adm { border: 2px solid var(--peg); }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: 15px; }
+form { display: flex; flex-direction: column; gap: 10px; }
+input[type=text] { font: inherit; font-size: 20px; padding: 13px 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; }
+button { font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 14px 20px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); min-height: 48px; }
+button.pri { background: var(--wine); color: var(--on-wine); border-color: var(--wine); font-size: 19px; }
+button.big { width: 100%; font-size: 22px; padding: 18px; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.link { border: 0; padding: 6px 0; min-height: 0; font-weight: 600; color: var(--muted); text-decoration: underline; }
+.me { display: flex; align-items: center; gap: 12px; }
+.av { width: 52px; height: 52px; border-radius: 50%; background: var(--wine); color: var(--on-wine); display: grid; place-items: center; font-weight: 700; font-size: 20px; border: 3px solid var(--peg); flex: none; }
+.me b { display: block; font-size: 24px; line-height: 1.1; overflow-wrap: anywhere; }
+.status { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--bg); font-weight: 600; }
+.status.win { background: var(--peg); color: #2a1a05; font-size: 22px; text-align: center; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes pop { from { transform: scale(.7); } to { transform: none; } }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+.pw { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 14px; }
+.pw-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; }
+.pw-top output { font-size: 28px; color: var(--wine); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--wine); margin: 0; }
+.meter { height: 14px; border-radius: 7px; background: linear-gradient(90deg, #2E9E6B, #E5C03C 55%, #E0482F); position: relative; }
+.meter i { position: absolute; top: -5px; bottom: -5px; width: 5px; margin-left: -2.5px; background: var(--ink); border-radius: 3px; box-shadow: 0 0 0 2px var(--surface); }
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.presets button { padding: 10px 4px; font-size: 15px; }
+.row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.row label { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+.row input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--wine); }
+.btns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.msg { margin-top: 10px; min-height: 1.45em; font-weight: 600; font-size: 15px; }
+.hint { margin-top: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#43121F"/><g transform="translate(26 26)"><path d="M0 0 L0 -20 A20 20 0 0 1 17.3 -10 Z" fill="#7B1E3C"/><path d="M0 0 L17.3 -10 A20 20 0 0 1 17.3 10 Z" fill="#F2C45A"/><path d="M0 0 L17.3 10 A20 20 0 0 1 0 20 Z" fill="#2E7D5B"/><path d="M0 0 L0 20 A20 20 0 0 1 -17.3 10 Z" fill="#7B1E3C"/><path d="M0 0 L-17.3 10 A20 20 0 0 1 -17.3 -10 Z" fill="#F2C45A"/><path d="M0 0 L-17.3 -10 A20 20 0 0 1 0 -20 Z" fill="#2E7D5B"/><circle r="5" fill="#F2C45A" stroke="#43121F" stroke-width="2"/></g></svg>
+    <h1>Vinsthjulet</h1>
+  </header>
+  <section class="card adm" id="adm" hidden></section>
+  <section class="card" id="me"></section>
+  <p class="muted" id="net"></p>
+</main>
+<script src="../net.js?v=1"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cleanName = s => Array.from(String(s ?? '').replace(/[\p{C}<>,;]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 16).join('').trim();
+  const q = new URLSearchParams(location.search), room = q.get('r') || '', net = RenNet(q.get('d'));
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
+  const IDK = 'vh-id-' + room, NK = 'vh-name-' + room, AK = 'vh-adm-' + room;
+  let id = ls(IDK);
+  if (!/^[a-z0-9]{10}$/.test(id || '')) { id = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''); ls(IDK, id); }
+  let myName = ls(NK) || '', adm = ls(AK);
+  { const m = location.hash.match(/[#&]a=([a-z0-9]{8,40})/i); if (m) { adm = m[1]; ls(AK, adm); history.replaceState(null, '', location.pathname + location.search); } }
+  let st = null, liveAt = 0, editing = !myName, sending = false, joinErr = '';
+
+  const inWheel = () => !!(st && myName && Array.isArray(st.names) && st.names.some(n => String(n).toLowerCase() === myName.toLowerCase()));
+  function join(name, quiet) {
+    name = cleanName(name);
+    if (!name) { joinErr = 'Skriv ditt namn först.'; render(); return; }
+    sending = !quiet; joinErr = ''; render();
+    net.put(`rooms/${room}/players/${id}`, { name, t: Date.now() })
+      .then(() => { myName = name; ls(NK, name); editing = false; })
+      .catch(e => { joinErr = 'Kunde inte skicka: ' + e.message + '. Försök igen.'; })
+      .finally(() => { sending = false; render(); });
+  }
+
+  function render() {
+    if (!net || room.length < 32) return;
+    renderMe(); renderAdm();
+  }
+  function renderMe() {
+    const el = $('me');
+    if (editing) {
+      if (el.querySelector('#jf')) { $('jerr').textContent = joinErr; $('jb').disabled = sending; return; }
+      el.innerHTML = `<h2>Var med i hjulet</h2><form id="jf"><input type="text" id="nm" maxlength="16" autocomplete="given-name" placeholder="Ditt namn" aria-label="Ditt namn" value="${esc(myName)}"><button class="pri" id="jb" type="submit">Gå med</button><p class="msg bad" id="jerr" aria-live="polite"></p></form>`;
+      $('jf').onsubmit = e => { e.preventDefault(); join($('nm').value); };
+      $('jerr').textContent = joinErr;
+      if (st && st.reg === false) $('jerr').textContent = 'Anmälan är stängd just nu.';
+      return;
+    }
+    let status = '', cls = 'status';
+    const w = st && st.win, mine = w && myName && String(w.name).toLowerCase() === myName.toLowerCase();
+    if (!st) status = 'Väntar på storbilden…';
+    else if (!inWheel()) status = st.reg === false ? 'Anmälan är stängd. Säg till den som styr hjulet.' : st.full ? 'Hjulet är fullt.' : 'Väntar på storbilden…';
+    else if (st.spin) status = 'Hjulet snurrar… håll tummarna!';
+    else if (mine && !w.back && Date.now() - w.ts < 120000) { status = '🎉 Du vann!'; cls += ' win'; }
+    else if (w) status = (w.back ? 'Senast: ' + w.name + ' vann igen och lade tillbaka' : 'Senaste vinnare: ' + w.name) + (st.left > 0 ? ` · ${st.left} kvar i potten` : ' · potten är tom');
+    else status = `Du är med! ${st.left > 0 ? st.left + ' kvar i potten.' : ''}`;
+    const html = `<div class="me"><span class="av" aria-hidden="true">${esc(myName.slice(0, 1).toUpperCase())}</span><div><span class="muted">${inWheel() ? 'Du är med i hjulet' : 'Ditt namn'}</span><b>${esc(myName)}</b></div></div><p class="${cls}" aria-live="polite">${esc(status)}</p><button class="link" id="chg" type="button">Byt namn</button>`;
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; $('chg').onclick = () => { editing = true; delete el.dataset.h; el.innerHTML = ''; render(); }; }
+  }
+
+  // ---------- admin ----------
+  let power = +(ls('vh-power') || 60), admMsg = '', admMsgCls = '', sent = null, admKey = '';
+  const LABEL = p => p < 20 ? 'Pytteliten' : p < 40 ? 'Svagt' : p < 60 ? 'Ordentligt' : p < 80 ? 'Rejält!' : p < 95 ? 'Kraftigt!!' : 'MAX!';
+  const secs = p => Math.round(6 + 34 * Math.pow(p / 100, 1.5));
+  async function sendCmd(c) {
+    const n = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), at = Math.round(net.now());
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(adm), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const h = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${c}|${n}|${at}`))), b => b.toString(16).padStart(2, '0')).join('');
+    sent = { n, at: Date.now(), c };
+    await net.put(`rooms/${room}/cmd`, { c, n, at, h });
+    setTimeout(() => { if (sent && sent.n === n) { sent = null; say('Storbilden svarade inte. Är den uppkopplad, och är det rätt admin-QR?', 'bad'); } }, 5000);
+  }
+  function say(t, c) { admMsg = t; admMsgCls = c || ''; const m = $('admmsg'); if (m) { m.textContent = t; m.className = 'msg ' + admMsgCls; } }
+  function send(c, what) {
+    say('Skickar…');
+    sendCmd(c).catch(e => { sent = null; say('Kunde inte skicka: ' + e.message, 'bad'); });
+    sent && (sent.what = what);
+  }
+  const RES = { ok: 'Storbilden tog emot ✓', busy: 'Hjulet är upptaget just nu. Försök igen strax.', empty: 'Potten är tom.', ferry: 'Färjfemman startas på storbilden: den som står på tur väljer lucka.', key: 'Fel admin-kod. Skanna admin-QR:n igen.', unknown: 'Storbilden kände inte igen kommandot. Ladda om storbilden.' };
+  function renderAdm() {
+    const el = $('adm');
+    if (!adm) { el.hidden = true; return; }
+    el.hidden = false;
+    if (st && st.ack && sent && st.ack.n === sent.n) { say(RES[st.ack.r] || RES.ok, st.ack.r === 'ok' ? 'ok' : 'bad'); sent = null; }
+    const wheel = !st || st.game === 'wheel', rnd = !!(st && st.rnd), busy = !!(st && st.spin), empty = !!(st && st.left <= 0 && st.names && st.names.length);
+    const key = JSON.stringify([!!st, wheel, rnd, busy, empty, st && st.reg, st && st.game]);
+    if (key === admKey) return; admKey = key;
+    const go = !st ? 'Väntar på storbilden…' : busy ? 'Hjulet snurrar…' : empty ? 'Potten är tom' : '';
+    let h = '<h2>Admin</h2>';
+    if (wheel && !rnd) {
+      h += `<div class="pw"><div class="pw-top"><label for="pw">Kraft</label><output id="pwo"></output></div>
+        <input type="range" id="pw" min="5" max="100" step="1" value="${power}" aria-describedby="pwh"><div class="meter" aria-hidden="true"><i id="pwm"></i></div>
+        <p class="muted" id="pwh"></p>
+        <div class="presets">${[[20, 'Svagt'], [50, 'Medel'], [80, 'Hårt'], [100, 'Max']].map(([v, t]) => `<button type="button" data-p="${v}">${t}</button>`).join('')}</div></div>
+        <button class="pri big" id="go" type="button" ${go ? 'disabled' : ''}></button>`;
+    } else if (wheel) {
+      h += `<p class="muted">Slumpläge är på: hjulet får en slumpad fart och snurrtid. Du startar snurren härifrån.</p><div class="btns"><button class="pri big" id="go" type="button" ${go ? 'disabled' : ''}>${go || 'Starta snurren'}</button></div>`;
+    } else {
+      h += `<p class="muted">Storbilden kör ett annat spel än hjulet.</p><div class="btns"><button class="pri big" id="go" type="button" ${go ? 'disabled' : ''}>${go || 'Starta'}</button></div>`;
+    }
+    if (wheel) h += `<div class="row"><label><input type="checkbox" id="rnd" ${rnd ? 'checked' : ''} ${busy ? 'disabled' : ''}> Slumpläge</label></div><p class="muted hint">${rnd ? 'Stäng av slumpläget för att välja kraften själv.' : 'I slumpläge väljer hjulet fart och tid, och du trycker bara på start.'}</p>`;
+    h += `<div class="btns"><button type="button" id="reg">${st && st.reg === false ? 'Öppna anmälan med mobilen' : 'Stäng anmälan med mobilen'}</button><button type="button" id="qr">Visa eller dölj QR-koden stort på storbilden</button></div>`;
+    h += `<p class="msg ${admMsgCls}" id="admmsg" aria-live="polite">${esc(admMsg)}</p>`;
+    el.innerHTML = h;
+    const upd = () => {
+      if (!$('pw')) return;
+      $('pwo').textContent = power + ' %'; $('pwm').style.left = power + '%';
+      $('pwh').textContent = `${LABEL(power)} · snurrar i ungefär ${secs(power)} sekunder`;
+      $('go').textContent = go || `Snurra med ${power} % kraft`;
+    };
+    if ($('pw')) {
+      $('pw').oninput = () => { power = +$('pw').value; ls('vh-power', String(power)); upd(); };
+      el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { power = +b.dataset.p; $('pw').value = power; ls('vh-power', String(power)); upd(); });
+      upd();
+    }
+    $('go').onclick = () => send(wheel && !rnd ? 'spin:' + power : 'spin');
+    if ($('rnd')) $('rnd').onchange = () => send('rnd:' + ($('rnd').checked ? 1 : 0));
+    $('reg').onclick = () => send('reg:' + (st && st.reg === false ? 1 : 0));
+    $('qr').onclick = () => send('qr');
+  }
+
+  // ---------- start ----------
+  if (!net || room.length < 32) {
+    $('me').innerHTML = '<h2>Något saknas i länken</h2><p class="muted">Skanna QR-koden på storbilden igen.</p>';
+  } else {
+    net.sync(`rooms/${room}/clock/${id}`);
+    net.listen(`rooms/${room}/hjul`, d => { liveAt = Date.now(); st = d && typeof d === 'object' ? d : null; render(); }, on => { $('net').textContent = on ? '' : 'Ansluter…'; });
+    // the live connection can go quiet on a phone: then ask now and then
+    setInterval(() => { if (Date.now() - liveAt > 8000 && document.visibilityState === 'visible') net.get(`rooms/${room}/hjul`).then(d => { liveAt = Date.now(); st = d; render(); }).catch(() => {}); }, 4000);
+    // the phone says its name again now and then, in case the tv was restarted
+    if (myName) join(myName, true);
+    render();
+  }
+}
+</script>
+</body>
+</html>

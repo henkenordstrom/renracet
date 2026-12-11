@@ -39,6 +39,10 @@ Klistra in reglerna först när TV:n visar Version 37 eller senare. Äldre versi
 
 Admin-QR:n innehåller en egen hemlig nyckel på 32 tecken. Den skickas aldrig till databasen. Den används bara för att signera kommandona från adminmobilen, och TV:n gör bara det som är signerat med rätt nyckel. Den som bara har spelar-QR:n kan alltså inte styra TV:n.
 
+## Vinsthjulet
+
+Vinsthjulet (`hjul/`) använder samma regler. Det har ett eget rum med egen nyckel på 32 tecken och skriver bara under `rooms/<rum>/` (`players`, `cmd`, `hjul`, `clock`). Inget behöver ändras i reglerna.
+
 ## Bra att veta
 
 - När TV:n startar version 28 får den automatiskt en ny lång rumsnyckel och en ny admin-QR. Gamla QR-koder och skärmdumpar slutar fungera.

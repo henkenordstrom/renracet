@@ -17,6 +17,15 @@ Varje deltagare anmäler sig och styr sin egen ren från mobilen: skanna QR-kode
 - `tests/run.sh` – flödestester med en låtsas-Firebase (kräver Node, Python och Playwright)
 - `vendor/qrcode.js` – [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) av Kazuhiko Arase, MIT-licens
 
+## Vinsthjulet
+
+Lotteriets vinsthjul finns på `hjul/` (till exempel `https://henkenordstrom.github.io/renracet/hjul/`). Det använder samma Firebase som renloppet.
+
+1. Öppna **Inställningar → Mobiler** och koppla upp mot databasen (adressen hämtas från Renracet om den redan är inlagd i samma webbläsare).
+2. QR-koden visas i rutan **Var med från mobilen**. Den som skannar skriver sitt namn och hamnar direkt i hjulet. **Visa stort** visar koden över hela skärmen. **Stäng anmälan** när alla är med.
+3. **Visa admin-QR** och skanna den med din egen mobil. Där väljer du hur hårt hjulet ska snurra (5–100 %, ungefär 6–40 sekunder) och trycker **Snurra**. Med **Slumpläge** på får hjulet en slumpad fart och tid, och du trycker bara på **Starta snurren**.
+4. Nödläge: namn kan alltid skrivas in för hand under **Deltagare**.
+
 ## Så sätter du upp Firebase (en gång, ca 5 minuter)
 
 1. Gå till <https://console.firebase.google.com> och logga in med ett Google-konto.
