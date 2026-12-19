@@ -1297,7 +1297,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     <div class="pane" role="tabpanel" id="pane-rules" aria-labelledby="tab-rules" hidden>
       <div class="field">
         <label class="check"><input type="checkbox" id="set-back"><span>Lägg tillbaka vid två vinster i rad</span></label>
-        <p class="hint">Vinner samma person två dragningar i rad lägger hen tillbaka enheten i potten.</p>
+        <p class="hint">Vinner samma person två dragningar i rad lägger hen tillbaka enheten i potten. Den sista enheten är alltid inlåst: den som vinner den behåller den, även två gånger i rad.</p>
       </div>
       <div class="field">
         <div class="field-top"><label for="set-bombs" id="lbl-bombs">Bombfält på hjulet</label><output id="out-bombs" for="set-bombs"></output></div>
@@ -1624,7 +1624,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
 
   /* ================= state ================= */
   function uid() { return 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36); }
-  function newSessionObj() { return { id: 's' + Date.now(), start: Date.now(), extra: 0, draws: [], booms: [], bombed: null, last: null, test: false }; }
+  function newSessionObj() { return { id: 's' + Date.now(), start: Date.now(), extra: 0, draws: [], booms: [], bombed: null, wiped: [], last: null, test: false }; }
   function cleanBooms(a) {
     return (Array.isArray(a) ? a : []).filter(function (b) { return b && typeof b === 'object'; }).slice(-200).map(function (b) {
       return { pid: str(b.pid, 60), name: str(b.name, 24), ts: +b.ts || 0 };
@@ -1661,7 +1661,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(s.id)) return newSessionObj();
     return {
       id: s.id, start: +s.start || Date.now(), extra: Math.round(clamp(s.extra, 0, 500, 0)),
-      test: !!s.test, draws: cleanDraws(s.draws), booms: cleanBooms(s.booms), bombed: Array.isArray(s.bombed) ? cleanDraws(s.bombed) : null,
+      test: !!s.test, draws: cleanDraws(s.draws), booms: cleanBooms(s.booms), bombed: Array.isArray(s.bombed) ? cleanDraws(s.bombed) : null, wiped: cleanDraws(s.wiped),
       last: s.last === 'bomb' || s.last === 'draw' ? s.last : null,
       layout: Array.isArray(s.layout) ? s.layout.filter(function (x) { return typeof x === 'string' && x.length <= 40; }).slice(0, 400) : null,
       hatches: Array.isArray(s.hatches) ? s.hatches.filter(function (x) { return typeof x === 'string' && x.length <= 40; }).slice(0, 400) : null,
@@ -1736,7 +1736,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
   }
   function cleanArchive(list) {
     return (Array.isArray(list) ? list : []).filter(function (a) { return a && typeof a.id === 'string'; }).map(function (a) {
-      var o = { id: a.id, start: +a.start || 0, end: +a.end || 0, draws: cleanDraws(a.draws), booms: cleanBooms(a.booms) };
+      var o = { id: a.id, start: +a.start || 0, end: +a.end || 0, draws: cleanDraws(a.draws), booms: cleanBooms(a.booms), wiped: cleanDraws(a.wiped) };
       if (Array.isArray(a.players)) o.players = a.players.filter(function (p) { return p && typeof p.name === 'string'; }).slice(0, 200).map(function (p) { return { id: str(p.id, 60), name: str(p.name, 24) }; });
       return o;
     });
@@ -1900,15 +1900,16 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     return n;
   }
   // Two wins in a row: the winner puts their unit back. Only someone who still holds a unit can put one back.
+  // The last unit in the pot is locked in: whoever it lands on keeps it, so the round always ends.
   function isBackWin(p) {
     var prev = lastDraw();
-    return !!(S.back && prev && prev.pid === p.id && heldInRound(p.id) > 0);
+    return !!(S.back && prev && prev.pid === p.id && heldInRound(p.id) > 0 && potLeft() > 1);
   }
   function potLeft() { return Math.max(0, potTotal() - potWon()); }
   function isStale() { return false; }   // a new round is started from the start flow, never on its own
 
   function archiveSession(s) {
-    var rec = { id: s.id, start: s.start, end: Date.now(), draws: s.draws.slice(), booms: (s.booms || []).slice(),
+    var rec = { id: s.id, start: s.start, end: Date.now(), draws: s.draws.slice(), booms: (s.booms || []).slice(), wiped: (s.wiped || []).slice(),
       players: state.example ? [] : state.people.map(function (p) { return { id: p.id, name: p.name }; }) };
     archive = archive.filter(function (a) { return a.id !== rec.id; }).concat([rec]);
     if (backend === 'db' && db) {
@@ -3161,6 +3162,8 @@ body.present .join #join-qr { width: 170px; height: 170px; }
       commit(function (st) {
         st.session.booms = (st.session.booms || []).concat([{ pid: who ? who.p.id : '', name: who ? who.p.name : '', ts: Date.now() }]);
         if (st.session.draws.length) st.session.bombed = st.session.draws.slice();
+        // the bomb empties the round, but who was drawn and who got the skull is kept for the statistics
+        st.session.wiped = (st.session.wiped || []).concat(st.session.draws);
         st.session.draws = []; st.session.last = 'bomb';
         if (S.game === 'ferry') { st.session.hatchesPrev = st.session.hatches; st.session.hatches = shuffledHatches(); }
       });
@@ -3293,6 +3296,13 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     return cur().test ? out : out.concat(cur().booms || []);
   }
   function visibleBooms() { return scope === 'all' ? allBooms() : (cur().booms || []); }
+  // draws that a bomb took back: they no longer hold a unit, but they still count as drawn (and as skulls)
+  function visibleWiped() {
+    if (scope !== 'all') return cur().wiped || [];
+    var out = [];
+    archive.forEach(function (a) { out = out.concat(a.wiped || []); });
+    return cur().test ? out : out.concat(cur().wiped || []);
+  }
   function bombs(n) { return n ? (n <= 4 ? new Array(n + 1).join('💣') : '💣×' + n) : ''; }
 
   // who holds which units right now, walked from the draws of the round
@@ -3446,12 +3456,14 @@ body.present .join #join-qr { width: 170px; height: 170px; }
   }
   function renderHistory() {
     var vh = visibleDraws().concat(visibleBooms().map(function (b) { return { pid: b.pid, name: b.name, ts: b.ts, boom: true }; }))
+      .concat(visibleWiped().map(function (d) { return { pid: d.pid, name: d.name, ts: d.ts, back: d.back, wiped: true }; }))
       .sort(function (a, b) { return a.ts - b.ts; }).reverse();
     var ol = $('history'); ol.innerHTML = '';
     vh.slice(0, 80).forEach(function (h) {
       var li = document.createElement('li');
       var w = document.createElement('span'); w.className = 'who'; w.textContent = h.boom ? '💣 Bomben small' + (h.name ? ', ' + h.name + ' snurrade' : '') : h.name;
       if (h.back) { var tag = document.createElement('span'); tag.className = 'tag skull'; tag.textContent = '💀'; tag.title = 'Lade tillbaka'; tag.setAttribute('aria-label', 'lade tillbaka'); w.appendChild(tag); }
+      if (h.wiped) { var tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = 'tog bomben'; w.appendChild(tg); }
       var t = document.createElement('span'); t.className = 'when'; t.textContent = fmtWhen(h.ts);
       li.appendChild(w); li.appendChild(t); ol.appendChild(li);
     });
@@ -3459,7 +3471,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     $('history-empty').hidden = !!vh.length;
   }
   function renderStats() {
-    var vh = visibleDraws(), vb = visibleBooms();
+    var vh = visibleDraws(), vb = visibleBooms(), vw = visibleWiped();
     var rows = {}, order = [], totalWins = 0, totalBacks = 0, totalBooms = vb.length;
     function key(d) { return personIndex(d.pid) >= 0 ? d.pid : 'n:' + d.name; }
     state.people.forEach(function (p) { rows[p.id] = { key: p.id, p: p, name: p.name, w: 0, b: 0, bo: 0 }; order.push(p.id); });
@@ -3467,6 +3479,13 @@ body.present .join #join-qr { width: 170px; height: 170px; }
       var k = key(d);
       if (!rows[k]) { rows[k] = { key: k, p: null, name: d.name, w: 0, b: 0, bo: 0 }; order.push(k); }
       if (d.back) { rows[k].b++; totalBacks++; } else { rows[k].w++; totalWins++; }
+      rows[k].dr = (rows[k].dr || 0) + 1;
+    });
+    vw.forEach(function (d) {
+      var k = key(d);
+      if (!rows[k]) { rows[k] = { key: k, p: null, name: d.name, w: 0, b: 0, bo: 0 }; order.push(k); }
+      rows[k].dr = (rows[k].dr || 0) + 1;
+      if (d.back) rows[k].wb = (rows[k].wb || 0) + 1; else rows[k].wl = (rows[k].wl || 0) + 1;
     });
     vb.forEach(function (d) {
       if (!d.name) return;
@@ -3487,10 +3506,11 @@ body.present .join #join-qr { width: 170px; height: 170px; }
       var idx = r.p ? personIndex(r.p.id) : -1;
       var av = avatarEl(r.p || { name: r.name, photo: null }, idx, false);
       var nm = document.createElement('span'); nm.className = 'b-name'; nm.textContent = r.name; nm.title = r.name;
-      if (r.b || r.bo) {
+      var sk = r.b + (r.wb || 0), dr = r.dr || 0;
+      if (sk || r.bo || dr > r.w) {
         var sm = document.createElement('small'); sm.className = 'skulls';
-        sm.textContent = [skulls(r.b), bombs(r.bo)].filter(Boolean).join(' ');
-        sm.title = [r.b ? 'Lade tillbaka ' + r.b : '', r.bo ? 'Snurrade fram bomben ' + (r.bo === 1 ? 'en gång' : r.bo + ' gånger') : ''].filter(Boolean).join(' · ');
+        sm.textContent = [dr > r.w ? 'lottad ' + dr + (dr === 1 ? ' gång' : ' gånger') : '', skulls(sk), bombs(r.bo)].filter(Boolean).join(' ');
+        sm.title = ['Lottad ' + dr + (dr === 1 ? ' gång' : ' gånger'), sk ? 'Dödskalle ' + (sk === 1 ? 'en gång' : sk + ' gånger') : '', r.wl ? (r.wl === 1 ? 'En vinst' : r.wl + ' vinster') + ' tog bomben' : '', r.bo ? 'Snurrade fram bomben ' + (r.bo === 1 ? 'en gång' : r.bo + ' gånger') : ''].filter(Boolean).join(' · ');
         nm.appendChild(sm);
       }
       var bar = document.createElement('span'); bar.className = 'b-bar';
@@ -3501,7 +3521,9 @@ body.present .join #join-qr { width: 170px; height: 170px; }
       var n = document.createElement('span'); n.className = 'b-n'; n.textContent = r.w;
       li.appendChild(av); li.appendChild(nm); li.appendChild(bar); li.appendChild(n); board.appendChild(li);
     });
-    var any = vh.length > 0 || totalBooms > 0;
+    var any = vh.length > 0 || totalBooms > 0 || vw.length > 0;
+    var wipedBacks = vw.filter(function (d) { return d.back; }).length;
+    totalBacks += wipedBacks;
     board.hidden = !any;
     $('import-btn').hidden = readOnly;
     $('tables-btn').hidden = state.example || !state.people.length || !(archive.length || cur().draws.length);
@@ -6132,6 +6154,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     var s = cur();
     if (s.last === 'bomb' && (s.bombed || (s.booms || []).length)) {
       commit(function (st) {
+        if (st.session.bombed && st.session.wiped) st.session.wiped = st.session.wiped.slice(0, Math.max(0, st.session.wiped.length - st.session.bombed.length));
         st.session.draws = st.session.bombed || st.session.draws; st.session.bombed = null; st.session.last = null;
         if (st.session.booms && st.session.booms.length) st.session.booms = st.session.booms.slice(0, -1);
         if (st.session.hatchesPrev) { st.session.hatches = st.session.hatchesPrev; st.session.hatchesPrev = null; }
