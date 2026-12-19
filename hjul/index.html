@@ -1297,7 +1297,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     <div class="pane" role="tabpanel" id="pane-rules" aria-labelledby="tab-rules" hidden>
       <div class="field">
         <label class="check"><input type="checkbox" id="set-back"><span>Lägg tillbaka vid två vinster i rad</span></label>
-        <p class="hint">Vinner samma person två dragningar i rad lägger hen tillbaka enheten i potten. Den sista enheten är alltid inlåst: den som vinner den behåller den, även två gånger i rad.</p>
+        <p class="hint">Vinner samma person två dragningar i rad lägger hen tillbaka enheten i potten. När sista enheten är vunnen snurrar vinnaren en gång till för att låsa in den. Hamnar hjulet på vinnaren själv blir det dödskalle, och en bomb smäller som vanligt.</p>
       </div>
       <div class="field">
         <div class="field-top"><label for="set-bombs" id="lbl-bombs">Bombfält på hjulet</label><output id="out-bombs" for="set-bombs"></output></div>
@@ -1661,7 +1661,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(s.id)) return newSessionObj();
     return {
       id: s.id, start: +s.start || Date.now(), extra: Math.round(clamp(s.extra, 0, 500, 0)),
-      test: !!s.test, draws: cleanDraws(s.draws), booms: cleanBooms(s.booms), bombed: Array.isArray(s.bombed) ? cleanDraws(s.bombed) : null, wiped: cleanDraws(s.wiped),
+      test: !!s.test, draws: cleanDraws(s.draws), booms: cleanBooms(s.booms), bombed: Array.isArray(s.bombed) ? cleanDraws(s.bombed) : null, wiped: cleanDraws(s.wiped), locked: +s.locked || 0,
       last: s.last === 'bomb' || s.last === 'draw' ? s.last : null,
       layout: Array.isArray(s.layout) ? s.layout.filter(function (x) { return typeof x === 'string' && x.length <= 40; }).slice(0, 400) : null,
       hatches: Array.isArray(s.hatches) ? s.hatches.filter(function (x) { return typeof x === 'string' && x.length <= 40; }).slice(0, 400) : null,
@@ -1900,10 +1900,15 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     return n;
   }
   // Two wins in a row: the winner puts their unit back. Only someone who still holds a unit can put one back.
-  // The last unit in the pot is locked in: whoever it lands on keeps it, so the round always ends.
   function isBackWin(p) {
     var prev = lastDraw();
-    return !!(S.back && prev && prev.pid === p.id && heldInRound(p.id) > 0 && potLeft() > 1);
+    return !!(S.back && prev && prev.pid === p.id && heldInRound(p.id) > 0);
+  }
+  // The last unit is not safe yet: its winner spins once more to lock it in. Landing on themselves is the skull
+  // (the unit goes back), a bomb blows up the round as usual, and anyone else locks the unit in and ends the round.
+  function needLock() {
+    var d = lastDraw();
+    return !!(S.game === 'wheel' && (S.back || S.bombs > 0) && potTotal() > 0 && potLeft() <= 0 && d && !d.back && cur().locked !== d.ts);
   }
   function potLeft() { return Math.max(0, potTotal() - potWon()); }
   function isStale() { return false; }   // a new round is started from the start flow, never on its own
@@ -2902,12 +2907,14 @@ body.present .join #join-qr { width: 170px; height: 170px; }
   }
 
   /* ================= spinning ================= */
+  var lockSpin = false;   // this spin only decides whether the last unit is locked in
   var EASE_P = 2.4;   // braking curve: a little gentler than constant friction, for a long nail-biting finish
-  function canSpin() { return !spinning && !exploding && !charging && !pulling && !readOnly && arr.length > 0 && (potLeft() > 0 || isStale()); }
+  function canSpin() { return !spinning && !exploding && !charging && !pulling && !readOnly && arr.length > 0 && (potLeft() > 0 || needLock() || isStale()); }
   function spin(power) {
     if (!canSpin()) return;
     rolloverIfStale();
-    if (potLeft() <= 0) return;
+    if (potLeft() <= 0 && !needLock()) return;
+    lockSpin = potLeft() <= 0;
     hideResult();
     landed = null; spinning = true; spinP = 0; updateUI();
     particles = []; celebrateUntil = 0; pulse = 0;
@@ -2943,11 +2950,14 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     if (arr[landed] < 0) {
       rainFrom = Infinity; celebrateUntil = t + wait + 300;
       startFx(); draw();
+      lockSpin = false;
       setTimeout(function () { spinning = false; igniteBomb(); }, wait);
       return;
     }
     var p = state.people[arr[landed]];
     var back = isBackWin(p);
+    if (lockSpin && !back) { lockSpin = false; finishLock(p, t, wait); return; }
+    lockSpin = false;
     rainFrom = back ? Infinity : t + wait;
     celebrateUntil = t + wait + (back ? 1500 : 4500);
     startFx(); draw();
@@ -2966,6 +2976,42 @@ body.present .join #join-qr { width: 170px; height: 170px; }
       flushRemote();
     }, wait);
   }
+  // the lock-in spin stopped on someone else: the last winner keeps the unit and the round is over
+  function finishLock(p, t, wait) {
+    var d = lastDraw(), holder = state.people[personIndex(d.pid)] || { name: d.name, photo: null };
+    rainFrom = t + wait; celebrateUntil = t + wait + 4500;
+    startFx(); draw();
+    setTimeout(function () {
+      spinning = false;
+      commit(function (st) { st.session.locked = d.ts; });
+      resultName.textContent = holder.name;
+      var src = photoSrc(holder), ph = $('result-photo');
+      if (src) { ph.src = src; ph.hidden = false; } else { ph.hidden = true; ph.removeAttribute('src'); }
+      $('result-eyebrow').textContent = 'Inlåst!';
+      $('result-skull').hidden = true; $('result-unit').hidden = true;
+      $('result-sub').textContent = 'Hjulet stannade på ' + p.name + '. Sista enheten är inlåst!';
+      $('result-next').textContent = '';
+      result.classList.remove('back', 'win', 'fade'); result.classList.add('last');
+      result.hidden = false; void result.offsetWidth; result.classList.add('win');
+      celebrate();
+      live.textContent = 'Hjulet stannade på ' + p.name + '. ' + holder.name + 's sista enhet är inlåst.';
+      scheduleFinale();
+      clearTimeout(resultTimer);
+      resultTimer = setTimeout(function () { result.classList.add('fade'); resultTimer = setTimeout(hideResult, 750); }, reduced ? 4000 : 5500);
+      flushRemote();
+    }, wait);
+  }
+  function scheduleFinale() {
+    // the winner's song plays to the end first, then the results open with their own music
+    clearTimeout(finTimer);
+    var over = function () { return potLeft() <= 0 && !needLock(); };
+    var waitSong = function () {
+      if (!over()) return;
+      if (song.playing && !song.ending) { finTimer = setTimeout(waitSong, 250); return; }
+      finTimer = setTimeout(function () { if (over() && !anyModalOpen() && !(song.playing && !song.ending)) openFinale('round'); else if (over()) waitSong(); }, 600);
+    };
+    finTimer = setTimeout(waitSong, reduced ? 1800 : 5000);
+  }
   var empty0 = false;
   function showResult(p, back, lastUnit) {
     resultName.textContent = p.name;
@@ -2973,19 +3019,11 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     if (src) { ph.src = src; ph.hidden = false; ph.onerror = function () { ph.hidden = true; }; } else { ph.hidden = true; ph.removeAttribute('src'); }
     $('result-eyebrow').textContent = back ? 'Vinner igen, döskalle!' : (lastUnit ? 'Sista vinnaren' : 'Vinnare');
     $('result-skull').hidden = !back;
-    if (lastUnit) {
-      // the winner's song plays to the end first, then the results open with their own music
-      clearTimeout(finTimer);
-      var waitSong = function () {
-        if (potLeft() > 0) return;
-        if (song.playing && !song.ending) { finTimer = setTimeout(waitSong, 250); return; }
-        finTimer = setTimeout(function () { if (potLeft() <= 0 && !anyModalOpen() && !(song.playing && !song.ending)) openFinale('round'); else if (potLeft() <= 0) waitSong(); }, 600);
-      };
-      finTimer = setTimeout(waitSong, reduced ? 1800 : 5000);
-    }
-    $('result-next').textContent = (empty0 = potLeft() <= 0) ? '' : back ? gameTexts().again : gameTexts().next;
+    var mustLock = lastUnit && needLock();
+    if (lastUnit && !mustLock) scheduleFinale();
+    $('result-next').textContent = mustLock ? 'Snurra en gång till för att låsa in den!' : (empty0 = potLeft() <= 0) ? '' : back ? gameTexts().again : gameTexts().next;
     $('result-sub').textContent = back ? 'Två gånger i rad. Enheten går tillbaka till potten!'
-      : lastUnit ? 'vinner sista enheten. Potten är tom!' : 'vinner en enhet';
+      : mustLock ? 'vinner sista enheten, men den är inte inlåst än.' : lastUnit ? 'vinner sista enheten. Potten är tom!' : 'vinner en enhet';
     result.classList.toggle('back', !!back);
     result.classList.toggle('last', !!lastUnit);
     result.classList.remove('win', 'fade');
@@ -3367,7 +3405,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     }
     justWon = false;
     renderPlates();
-    $('pot-empty').hidden = !(total > 0 && left === 0 && won > 0);
+    $('pot-empty').hidden = !(total > 0 && left === 0 && won > 0) || needLock();
     $('pot-new').hidden = readOnly;
     $('st-left').textContent = left; $('st-won').textContent = won; $('st-total').textContent = total;
     $('pot').hidden = !state.people.length;
@@ -3557,7 +3595,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     el.innerHTML = '';
     if (ns) el.appendChild(avatarEl(ns.p, ns.idx, false));
     var tx = document.createElement('span'); tx.className = 'turn-text';
-    var lb = document.createElement('span'); lb.className = 'turn-label'; lb.textContent = ns ? gameTexts().turn : gameTexts().first;
+    var lb = document.createElement('span'); lb.className = 'turn-label'; lb.textContent = ns && needLock() ? 'Snurra för att låsa in' : ns ? gameTexts().turn : gameTexts().first;
     var who = document.createElement('span'); who.className = 'turn-who'; who.textContent = ns ? ns.p.name : 'Vem som helst börjar';
     tx.appendChild(lb); tx.appendChild(who); el.appendChild(tx);
     if (!ns) el.style.paddingLeft = '16px'; else el.style.paddingLeft = '';
@@ -3573,10 +3611,10 @@ body.present .join #join-qr { width: 170px; height: 170px; }
     var left = potLeft(), stale = isStale();
     spinBtn.disabled = !canSpin();
     spinBtn.classList.toggle('idle', spinBtn.disabled && !spinning);
-    spinBtn.textContent = spinning ? 'Snurrar' : !arr.length ? 'Tomt' : (left <= 0 && !stale) ? 'Slut' : 'Snurra';
+    spinBtn.textContent = spinning ? 'Snurrar' : !arr.length ? 'Tomt' : needLock() ? 'Lås in' : (left <= 0 && !stale) ? 'Slut' : 'Snurra';
     var hb = $('hold');
     hb.disabled = !canSpin() && !charging;
-    if (!charging) hb.textContent = spinning ? 'Snurrar…' : (left <= 0 && !stale && arr.length) ? 'Potten är tom' : 'Håll in för att dra';
+    if (!charging) hb.textContent = spinning ? 'Snurrar…' : needLock() ? 'Håll in för att låsa in' : (left <= 0 && !stale && arr.length) ? 'Potten är tom' : 'Håll in för att dra';
     $('settings-btn').disabled = spinning || exploding;
     renderSession();
     raceButton(); chairsButton(); cardsButton(); ducksButton();
@@ -7208,7 +7246,7 @@ body.present .join #join-qr { width: 170px; height: 170px; }
   window.VH = {
     info: function () {
       var d = lastDraw(), ns = state.example ? null : nextSpinner();
-      return { turn: ns ? ns.p.name : null, ex: !!state.example, names: state.people.map(function (p) { return p.name; }), left: potLeft(), total: potTotal(),
+      return { lock: needLock(), turn: ns ? ns.p.name : null, ex: !!state.example, names: state.people.map(function (p) { return p.name; }), left: potLeft(), total: potTotal(),
         spin: !!(spinning || exploding || pulling || charging), rnd: !!S.rnd, game: S.game, mode: S.mode, full: state.people.length >= MAX,
         win: d ? { name: d.name, ts: d.ts, back: !!d.back } : null };
     },

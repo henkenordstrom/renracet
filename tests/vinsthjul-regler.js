@@ -1,4 +1,4 @@
-// Vinsthjulet: sista enheten är inlåst (ingen dödskalle), och bomben tar vinsterna men statistiken minns vem som lottades och fick dödskalle.
+// Vinsthjulet: sista enheten måste låsas in med en extra snurr (på sig själv = dödskalle), och bomben tar vinsterna men statistiken minns vem som lottades och fick dödskalle.
 const { chromium } = require('./pw');
 const shots = require('./pw').shots;
 const setup = (draws, extra, bombs) => ({ state: { people: [{ id: 'pa', name: 'Anna', photo: null }], roster: [{ id: 'pa', name: 'Anna', photo: null }], example: false,
@@ -22,10 +22,27 @@ const setup = (draws, extra, bombs) => ({ state: { people: [{ id: 'pa', name: 'A
   console.log('two left, spin:', await spinOnce(p)); let i = await p.evaluate(() => VH.info());
   console.log('  win back', i.win.back, 'left', i.left); if (!i.win.back) fail('dödskallen ska finnas kvar när fler enheter är kvar');
   await p.close();
-  // one unit left: it is locked in, Anna keeps it and the pot is empty
-  p = await open(setup(d0, 1, 0));
+  // one unit left: Anna wins it, but must spin again to lock it in; the wheel lands on herself, so it is the skull
+  p = await open(setup([{ pid: 'pb', name: 'Bosse', ts: Date.now() - 60000, back: false }], 1, 0));
   console.log('one left, spin:', await spinOnce(p)); i = await p.evaluate(() => VH.info());
-  console.log('  win back', i.win.back, 'left', i.left); if (i.win.back || i.left !== 0) fail('sista enheten ska vara inlåst');
+  console.log('  win back', i.win.back, 'left', i.left, 'lock', i.lock, '| button', await p.textContent('#spin'));
+  if (i.win.back || i.left !== 0 || !i.lock) fail('sista enheten ska behöva låsas in');
+  await p.waitForTimeout(4500);
+  console.log('lock spin:', await spinOnce(p)); i = await p.evaluate(() => VH.info());
+  console.log('  win back', i.win.back, 'left', i.left, 'lock', i.lock);
+  if (!i.win.back || i.left !== 1 || i.lock) fail('inlåsningen på sig själv ska ge dödskalle och lämna tillbaka');
+  await p.close();
+  // the lock-in spin lands on someone else: the last unit is locked in and the round is over
+  p = await open(setup([{ pid: 'pa', name: 'Anna', ts: Date.now() - 60000, back: false }], 0, 0));
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('vinsthjulet.v2')); d.state.people = [{ id: 'pb', name: 'Bosse', photo: null }]; d.state.roster.push({ id: 'pb', name: 'Bosse', photo: null }); localStorage.setItem('vinsthjulet.v2', JSON.stringify(d)); });
+  await p.reload(); await p.waitForTimeout(600); if (await p.isVisible('#wiz-continue')) await p.click('#wiz-continue');
+  i = await p.evaluate(() => VH.info()); console.log('pot empty, lock needed', i.lock, 'left', i.left);
+  console.log('lock spin:', await spinOnce(p)); await p.waitForTimeout(400); i = await p.evaluate(() => VH.info());
+  const card = await p.textContent('#result');
+  console.log('  lock', i.lock, 'left', i.left, '| card:', card.replace(/\s+/g, ' ').trim());
+  if (i.lock || i.left !== 0 || !card.includes('Inlåst')) fail('inlåsningen på någon annan ska låsa in enheten');
+  await p.screenshot({ path: shots + '/hjul-inlast.png' });
+  await p.waitForSelector('.finale:not([hidden])', { timeout: 15000 }).then(() => console.log('  finale opened')).catch(() => fail('slutstatistiken öppnades inte'));
   await p.close();
   // a bomb empties the round, but the statistics keep the draws and the skull
   const d1 = [{ pid: 'pa', name: 'Anna', ts: Date.now() - 90000, back: false }, { pid: 'pa', name: 'Anna', ts: Date.now() - 60000, back: true }, { pid: 'pa', name: 'Anna', ts: Date.now() - 30000, back: false }];
