@@ -3,7 +3,7 @@ document.querySelectorAll('.ver').forEach(e => { e.textContent = VERSION; });
 const KEY = 'renracet-v1';
 // Firebase-databasen som TV:n kopplar upp mot om ingen annan adress har angetts. Adressen är inte hemlig (den finns i varje spelar-QR),
 // skyddet är rumsnyckeln och reglerna i FIREBASE-REGLER.md. Används inte när sidan körs lokalt, så att testerna aldrig rör den riktiga databasen.
-const DEFAULT_DB = '';
+const DEFAULT_DB = 'renracet-default-rtdb.europe-west1.firebasedatabase.app';
 const defaultDb = () => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '' : DEFAULT_DB;
 const HC = () => Math.min(10, Math.max(2, S.hc || 5)), PER = () => Math.min(12, Math.max(2, S.per || 5));
 const SAMPLE = ['Anna','Björn','Cecilia','David','Elin','Fredrik','Greta','Hampus','Ida','Johan','Karin','Lars','Maja','Nils','Olivia','Per','Rebecka','Simon','Tove','Viktor'];
