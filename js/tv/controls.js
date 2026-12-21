@@ -49,6 +49,7 @@ const dur = () => Math.max(4, TAPS() / 6), single = () => S.mode === 'single';
 S = load();
 if (S) { S.names = S.names.map(n => cleanName(n) || "?"); if (S.extra) S.extra = S.extra.map(cleanName).filter(Boolean); }
 if (!S) { S = fresh(SAMPLE.slice()); S.sample = true; drawHeats(); save(); }
+if (!S.db && defaultDb()) { S.db = defaultDb(); save(); }
 if (!S.pool) { if (S.keys) S.keys = null; else drawHeats(); save(); }
 // admin keys from before version 28 were short: replace them, the old admin QR stops working
 if (S.adm && S.adm.length < 32) { S.adm = newAdm(); save(); }
